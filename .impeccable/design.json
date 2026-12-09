@@ -1,0 +1,479 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T05:38:00+00:00",
+  "title": "Design System: 붕어빵 타이쿤",
+  "extensions": {
+    "colorMeta": {
+      "red": {
+        "role": "primary",
+        "displayName": "도장 잉크 빨강",
+        "canonical": "oklch(56.6% 0.205 25.6)",
+        "tonalRamp": [
+          "oklch(15% 0.034 25.6)",
+          "oklch(25% 0.102 25.6)",
+          "oklch(35% 0.171 25.6)",
+          "oklch(48% 0.205 25.6)",
+          "oklch(60% 0.205 25.6)",
+          "oklch(72% 0.205 25.6)",
+          "oklch(84% 0.131 25.6)",
+          "oklch(95% 0.041 25.6)"
+        ]
+      },
+      "red-dk": {
+        "role": "primary",
+        "displayName": "마른 도장 잉크",
+        "canonical": "oklch(45.5% 0.167 25.6)",
+        "tonalRamp": [
+          "oklch(15% 0.028 25.6)",
+          "oklch(25% 0.084 25.6)",
+          "oklch(35% 0.139 25.6)",
+          "oklch(48% 0.167 25.6)",
+          "oklch(60% 0.167 25.6)",
+          "oklch(72% 0.167 25.6)",
+          "oklch(84% 0.107 25.6)",
+          "oklch(95% 0.033 25.6)"
+        ]
+      },
+      "note": {
+        "role": "secondary",
+        "displayName": "형광 포스트잇 노랑",
+        "canonical": "oklch(89.3% 0.159 93.7)",
+        "tonalRamp": [
+          "oklch(15% 0.026 93.7)",
+          "oklch(25% 0.080 93.7)",
+          "oklch(35% 0.133 93.7)",
+          "oklch(48% 0.159 93.7)",
+          "oklch(60% 0.159 93.7)",
+          "oklch(72% 0.159 93.7)",
+          "oklch(84% 0.102 93.7)",
+          "oklch(95% 0.032 93.7)"
+        ]
+      },
+      "kraft": {
+        "role": "neutral",
+        "displayName": "봉투 크라프트",
+        "canonical": "oklch(67.8% 0.097 64.9)",
+        "tonalRamp": [
+          "oklch(15% 0.016 64.9)",
+          "oklch(25% 0.049 64.9)",
+          "oklch(35% 0.081 64.9)",
+          "oklch(48% 0.097 64.9)",
+          "oklch(60% 0.097 64.9)",
+          "oklch(72% 0.097 64.9)",
+          "oklch(84% 0.062 64.9)",
+          "oklch(95% 0.019 64.9)"
+        ]
+      },
+      "kraft-lt": {
+        "role": "neutral",
+        "displayName": "밝은 크라프트",
+        "canonical": "oklch(76.2% 0.088 69.8)",
+        "tonalRamp": [
+          "oklch(15% 0.015 69.8)",
+          "oklch(25% 0.044 69.8)",
+          "oklch(35% 0.073 69.8)",
+          "oklch(48% 0.088 69.8)",
+          "oklch(60% 0.088 69.8)",
+          "oklch(72% 0.088 69.8)",
+          "oklch(84% 0.056 69.8)",
+          "oklch(95% 0.018 69.8)"
+        ]
+      },
+      "kraft-dk": {
+        "role": "neutral",
+        "displayName": "접힌 윗단 크라프트",
+        "canonical": "oklch(51.6% 0.091 59.5)",
+        "tonalRamp": [
+          "oklch(15% 0.015 59.5)",
+          "oklch(25% 0.045 59.5)",
+          "oklch(35% 0.076 59.5)",
+          "oklch(48% 0.091 59.5)",
+          "oklch(60% 0.091 59.5)",
+          "oklch(72% 0.091 59.5)",
+          "oklch(84% 0.058 59.5)",
+          "oklch(95% 0.018 59.5)"
+        ]
+      },
+      "kraft-deep": {
+        "role": "neutral",
+        "displayName": "봉투 그늘 갈색",
+        "canonical": "oklch(36.8% 0.068 56.6)",
+        "tonalRamp": [
+          "oklch(15% 0.011 56.6)",
+          "oklch(25% 0.034 56.6)",
+          "oklch(35% 0.057 56.6)",
+          "oklch(48% 0.068 56.6)",
+          "oklch(60% 0.068 56.6)",
+          "oklch(72% 0.068 56.6)",
+          "oklch(84% 0.044 56.6)",
+          "oklch(95% 0.014 56.6)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "매직 검정",
+        "canonical": "oklch(19.7% 0.022 59.7)",
+        "tonalRamp": [
+          "oklch(15% 0.004 59.7)",
+          "oklch(25% 0.011 59.7)",
+          "oklch(35% 0.018 59.7)",
+          "oklch(48% 0.022 59.7)",
+          "oklch(60% 0.022 59.7)",
+          "oklch(72% 0.022 59.7)",
+          "oklch(84% 0.014 59.7)",
+          "oklch(95% 0.004 59.7)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "번진 매직",
+        "canonical": "oklch(34.1% 0.045 57.4)",
+        "tonalRamp": [
+          "oklch(15% 0.007 57.4)",
+          "oklch(25% 0.022 57.4)",
+          "oklch(35% 0.037 57.4)",
+          "oklch(48% 0.045 57.4)",
+          "oklch(60% 0.045 57.4)",
+          "oklch(72% 0.045 57.4)",
+          "oklch(84% 0.029 57.4)",
+          "oklch(95% 0.009 57.4)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "감열지 흰색",
+        "canonical": "oklch(98.2% 0.009 93.6)",
+        "tonalRamp": [
+          "oklch(15% 0.004 93.6)",
+          "oklch(25% 0.004 93.6)",
+          "oklch(35% 0.007 93.6)",
+          "oklch(48% 0.009 93.6)",
+          "oklch(60% 0.009 93.6)",
+          "oklch(72% 0.009 93.6)",
+          "oklch(84% 0.006 93.6)",
+          "oklch(95% 0.004 93.6)"
+        ]
+      },
+      "paper-line": {
+        "role": "neutral",
+        "displayName": "감열지 괘선",
+        "canonical": "oklch(90.4% 0.025 89.2)",
+        "tonalRamp": [
+          "oklch(15% 0.004 89.2)",
+          "oklch(25% 0.013 89.2)",
+          "oklch(35% 0.021 89.2)",
+          "oklch(48% 0.025 89.2)",
+          "oklch(60% 0.025 89.2)",
+          "oklch(72% 0.025 89.2)",
+          "oklch(84% 0.016 89.2)",
+          "oklch(95% 0.005 89.2)"
+        ]
+      },
+      "thermal": {
+        "role": "neutral",
+        "displayName": "감열 인쇄 회색",
+        "canonical": "oklch(34.2% 0.01 80.7)",
+        "tonalRamp": [
+          "oklch(15% 0.004 80.7)",
+          "oklch(25% 0.005 80.7)",
+          "oklch(35% 0.008 80.7)",
+          "oklch(48% 0.010 80.7)",
+          "oklch(60% 0.010 80.7)",
+          "oklch(72% 0.010 80.7)",
+          "oklch(84% 0.006 80.7)",
+          "oklch(95% 0.004 80.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "봉투 인쇄 매직",
+        "purpose": "첫 화면 봉투의 '붕어빵 타이쿤', TV 큰 시계, 3·2·1 카운트."
+      },
+      "headline": {
+        "displayName": "매직 제목",
+        "purpose": "종이 한 장 화면의 제목, 글쓰기 칸 입력 글씨."
+      },
+      "title": {
+        "displayName": "문제 문장",
+        "purpose": "문제지 문장, 모둠 가게 이름."
+      },
+      "body": {
+        "displayName": "손글씨 본문",
+        "purpose": "설명 문장, 정답 선택지(700). 태블릿 20px 이상."
+      },
+      "label": {
+        "displayName": "매직 라벨",
+        "purpose": "옵션, 딱지, 쪽지 탭, 칸 이름."
+      },
+      "number": {
+        "displayName": "감열 인쇄 숫자",
+        "purpose": "매출, 방 번호, 영수증 줄, 가격. tabular-nums."
+      }
+    },
+    "shadows": [
+      {
+        "name": "stamp-lift",
+        "value": "inset 0 0 0 4px #d42a2f, inset 0 0 0 6.5px rgba(255,255,255,0.9), 0 6px 14px -4px rgba(60,20,0,0.45)",
+        "purpose": "빨간 도장 버튼 기본(두 줄 링 + 뜸)."
+      },
+      {
+        "name": "stamp-pressed",
+        "value": "inset 0 0 0 4px #d42a2f, inset 0 0 0 6.5px rgba(255,255,255,0.9), 0 2px 6px -2px rgba(60,20,0,0.5)",
+        "purpose": "도장 버튼을 누른 순간."
+      },
+      {
+        "name": "note-lift",
+        "value": "0 10px 16px -10px rgba(60,25,0,0.55)",
+        "purpose": "노란 포스트잇 쪽지."
+      },
+      {
+        "name": "tag-lift",
+        "value": "0 10px 18px -10px rgba(60,25,0,0.6)",
+        "purpose": "흰 마분지 가격표, 역할 표."
+      },
+      {
+        "name": "receipt-lift",
+        "value": "drop-shadow(0 8px 10px rgba(60,25,0,0.35))",
+        "purpose": "톱니 마스크가 있는 영수증(filter로 감싸는 요소에)."
+      },
+      {
+        "name": "sheet-lift",
+        "value": "0 16px 24px -14px rgba(40,15,0,0.7)",
+        "purpose": "문제지, 교대 알림 쪽지."
+      },
+      {
+        "name": "bag-lift",
+        "value": "0 30px 60px -20px rgba(0,0,0,0.6)",
+        "purpose": "첫 화면 봉투 한 장에만."
+      }
+    ],
+    "motion": [
+      {
+        "name": "press",
+        "value": "0.14s cubic-bezier(0.25, 1, 0.5, 1)",
+        "purpose": "도장 버튼 누름: scale(.95) rotate(-1.5deg)."
+      },
+      {
+        "name": "tag-slide",
+        "value": "0.2s cubic-bezier(0.25, 1, 0.5, 1)",
+        "purpose": "역할 가격표 호버·포커스 때 기울기 풀림과 10px 밀림."
+      },
+      {
+        "name": "slam",
+        "value": "0.42s cubic-bezier(0.2, 0.8, 0.3, 1)",
+        "purpose": "정답·상 도장: 2.6배 → 0.92배(-13deg, 1.6px 번짐) → 1배(-12deg)."
+      },
+      {
+        "name": "canvas-sale-stamp",
+        "value": "1.4s; scale 2.2 → 0.95 → 1 in first 22%, rotate -0.16rad, rise 30px, fade last 25%",
+        "purpose": "굽기 탭 판매 금액 도장."
+      },
+      {
+        "name": "print-in",
+        "value": "0.5s steps(6, end)",
+        "purpose": "영수증 새 줄이 감열 프린터처럼 끊어 인쇄됨(clip-path)."
+      },
+      {
+        "name": "lane-grow",
+        "value": "0.8s cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "TV 영수증 경주 띠 높이 변화."
+      },
+      {
+        "name": "bump",
+        "value": "0.4s cubic-bezier(0.2, 0.8, 0.3, 1)",
+        "purpose": "매출 숫자 1.12배 + 잠깐 빨강."
+      },
+      {
+        "name": "banner-in",
+        "value": "0.45s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "노란 배너·교대 알림이 -14deg, 0.3배에서 붙음."
+      },
+      {
+        "name": "pulse",
+        "value": "1s infinite, scale 1.07 at 50%",
+        "purpose": "마지막 순간 시계(검정-노랑 뒤집힘과 함께)."
+      },
+      {
+        "name": "pre-flip-blink",
+        "value": "8Hz toggle, 1.2s before state change",
+        "purpose": "곧 뒤집을 틀을 노란 점선으로 미리 알림(캔버스)."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation/transition-duration 0.01ms",
+        "purpose": "prefers-reduced-motion: reduce 에서 전부."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "980px"
+      },
+      {
+        "name": "phone",
+        "value": "560px"
+      },
+      {
+        "name": "tab-stage",
+        "value": "1280x800 logical, scaled by --s"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "빨간 도장 버튼",
+      "kind": "button",
+      "refersTo": "button-stamp",
+      "description": "누를 수 있는 주된 동작. 두 줄 링과 잉크 빈 자국이 있는 빨간 고무 도장.",
+      "html": "<button class=\"ds-stamp-btn\">장사 시작!</button>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-stamp-btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;font:400 1.25rem/1.1 var(--f-mark);color:#fff;background:var(--red);border:0;border-radius:16px;padding:.75em 1.3em;min-height:58px;cursor:pointer;white-space:nowrap;-webkit-mask:var(--speckle-lt) 0 0/120px;mask:var(--speckle-lt) 0 0/120px;box-shadow:inset 0 0 0 4px var(--red),inset 0 0 0 6.5px rgba(255,255,255,.9),0 6px 14px -4px rgba(60,20,0,.45);transition:transform .14s cubic-bezier(.25,1,.5,1),box-shadow .14s}.ds-stamp-btn:hover{background:#e03036}.ds-stamp-btn:active{transform:scale(.95) rotate(-1.5deg);box-shadow:inset 0 0 0 4px var(--red),inset 0 0 0 6.5px rgba(255,255,255,.9),0 2px 6px -2px rgba(60,20,0,.5)}.ds-stamp-btn:focus-visible{outline:4px solid var(--ink);outline-offset:3px}"
+    },
+    {
+      "name": "빨간 테두리 도장(덜 중요한 동작)",
+      "kind": "button",
+      "refersTo": "button-stamp-line",
+      "description": "취소·다시 하기 같은 보조 동작. 흰 감열지에 빨간 테두리.",
+      "html": "<button class=\"ds-stamp-line\">다시 하기</button>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-stamp-line{display:inline-flex;align-items:center;justify-content:center;font:400 1.25rem/1.1 var(--f-mark);color:var(--red);background:var(--paper);border:0;border-radius:16px;padding:.75em 1.3em;min-height:58px;cursor:pointer;box-shadow:inset 0 0 0 3px var(--red),0 4px 10px -4px rgba(60,20,0,.35);transition:transform .14s cubic-bezier(.25,1,.5,1)}.ds-stamp-line:hover{background:#fff}.ds-stamp-line:active{transform:scale(.95) rotate(-1.5deg);box-shadow:inset 0 0 0 3px var(--red)}.ds-stamp-line:focus-visible{outline:4px solid var(--ink);outline-offset:3px}"
+    },
+    {
+      "name": "글쓰기 칸",
+      "kind": "input",
+      "refersTo": "write-field",
+      "description": "감열지 위에 매직으로 적는 입력 칸. 포커스 때 밑줄이 빨개진다.",
+      "html": "<label class=\"ds-field\"><span>우리 가게 이름</span><input class=\"ds-write\" placeholder=\"예: 바삭붕어\"></label>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-field{display:block;width:340px}.ds-field>span{display:block;font:400 1.15rem/1.2 var(--f-mark);color:var(--ink);margin-bottom:6px}.ds-write{width:100%;font:400 1.9rem/1.2 var(--f-mark);color:var(--ink);background:var(--paper);border:0;border-bottom:4px solid var(--ink);border-radius:10px 10px 0 0;padding:10px 16px 8px}.ds-write::placeholder{color:#6f6352}.ds-write:focus{outline:none;border-bottom-color:var(--red);background:#fff}"
+    },
+    {
+      "name": "옵션 칩",
+      "kind": "chip",
+      "refersTo": "option-chip",
+      "description": "매직 테두리 선택지. 고르면 기울어진 빨간 도장이 된다.",
+      "html": "<div class=\"ds-opts\"><button class=\"ds-opt\" aria-pressed=\"false\">2분</button><button class=\"ds-opt\" aria-pressed=\"true\">3분</button><button class=\"ds-opt\" aria-pressed=\"false\">5분</button></div>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-opts{display:flex;gap:8px}.ds-opt{font:400 1.05rem/1 var(--f-mark);color:var(--ink);background:transparent;border:2.5px solid var(--ink);border-radius:10px;padding:9px 13px;cursor:pointer}.ds-opt:hover{background:#fff}.ds-opt:focus-visible{outline:4px solid var(--ink);outline-offset:3px}.ds-opt[aria-pressed='true']{color:#fff;border-color:var(--red);background:var(--red);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85);transform:rotate(-2deg)}"
+    },
+    {
+      "name": "역할 가격표",
+      "kind": "nav",
+      "refersTo": "price-tag",
+      "description": "첫 화면 역할 고르기. 끈 구멍 뚫린 가격표 전체가 누르는 곳, 오른쪽에 들어가기 도장.",
+      "html": "<a class=\"ds-role\" href=\"#\"><span class=\"ds-who\"><svg width=\"40\" height=\"40\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"5\" width=\"19\" height=\"14\" rx=\"2.5\"/><path d=\"M7.5 12c1.6-2 4.4-2.4 6.5-.6l2-1.6v4.4l-2-1.6c-2.1 1.8-4.9 1.4-6.5-.6Z\"/></svg></span><span><b>굽기 탭</b><small>모둠 태블릿 1대 · 카메라로 굽기</small></span><span class=\"ds-go\">들어<br>가기</span></a>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-role{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;padding:18px 24px 18px 54px;width:520px;text-decoration:none;color:var(--ink);background:var(--paper);border-radius:8px 18px 18px 8px;clip-path:polygon(26px 0,100% 0,100% 100%,26px 100%,0 50%);transform:rotate(-1.6deg);transition:transform .2s cubic-bezier(.25,1,.5,1)}.ds-role::before{content:'';position:absolute;left:22px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--kraft);box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}.ds-role:hover,.ds-role:focus-visible{transform:rotate(0) translateX(10px);outline:none}.ds-who{display:grid;place-items:center;width:70px;height:70px;border-radius:16px;background:var(--ink);color:var(--note)}.ds-role b{display:block;font:400 2.1rem/1.05 var(--f-mark)}.ds-role small{font:400 1.05rem/1.4 var(--f-body);color:var(--ink-soft)}.ds-go{display:grid;place-items:center;width:74px;height:74px;border-radius:50%;border:4px solid var(--red);color:var(--red);font:400 1.05rem/1 var(--f-mark);text-align:center;transform:rotate(-14deg);-webkit-mask:var(--speckle) 0 0/90px;mask:var(--speckle) 0 0/90px}"
+    },
+    {
+      "name": "감열지 영수증",
+      "kind": "card",
+      "refersTo": "receipt",
+      "description": "기록·순위·양식의 그릇. 위아래 톱니, 점선 괘선, 모노 숫자 합계.",
+      "html": "<div class=\"ds-receipt-wrap\"><div class=\"ds-receipt\"><div class=\"ds-rhead\">2모둠 바삭붕어</div><div class=\"ds-rline\"><span>팥 붕어빵 ×3</span><b>3,000</b></div><div class=\"ds-rline\"><span>슈크림 ×1</span><b>1,200</b></div><div class=\"ds-total\">4,200원</div></div></div>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-receipt-wrap{filter:drop-shadow(0 8px 10px rgba(60,25,0,.35));width:280px}.ds-receipt{--z:14px;background:var(--paper);color:var(--thermal);padding:calc(var(--z) + 14px) 22px;-webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/var(--z) 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/var(--z) 51% repeat-x;mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/var(--z) 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/var(--z) 51% repeat-x}.ds-rhead{font:400 1.3rem/1.2 var(--f-mark);color:var(--ink);border-bottom:2px dashed #cfc7b4;padding-bottom:6px;margin-bottom:6px}.ds-rline{display:flex;justify-content:space-between;align-items:baseline;font:400 1.1rem/1.7 var(--f-mark)}.ds-rline b{font:700 1.1rem/1.7 var(--f-num);font-variant-numeric:tabular-nums}.ds-total{font:700 2rem/1.1 var(--f-num);color:var(--ink);letter-spacing:-.04em;text-align:right;border-top:2px dashed #cfc7b4;padding-top:6px;margin-top:6px;animation:ds-bump .5s}@keyframes ds-bump{40%{transform:scale(1.12);color:var(--red)}}"
+    },
+    {
+      "name": "노란 주문 쪽지",
+      "kind": "card",
+      "refersTo": "order-note",
+      "description": "주문·알림·안내. 말린 모서리와 테이프 한 조각.",
+      "html": "<div class=\"ds-note\"><b>오늘의 가격표</b><p>팥 붕어빵 <span>1,000원</span></p></div>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-note{position:relative;width:260px;background:linear-gradient(transparent 92%,rgba(0,0,0,.05)),var(--note);color:var(--ink);padding:22px 22px 18px;border-radius:3px 3px 14px 3px;box-shadow:0 10px 16px -10px rgba(60,25,0,.55);transform:rotate(-2.5deg);font:400 1.15rem/1.35 var(--f-mark)}.ds-note::before{content:'';position:absolute;top:-13px;left:50%;width:92px;height:26px;transform:translateX(-50%) rotate(-3deg);background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.08)}.ds-note b{display:block;font-weight:400;font-size:1.3rem;border-bottom:3px solid var(--ink);margin-bottom:4px}.ds-note p{display:flex;justify-content:space-between;margin:0}.ds-note span{font:700 1.1rem/1.35 var(--f-num)}"
+    },
+    {
+      "name": "정답 도장",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "정답·상·판매 때 '쾅' 찍히는 빨간 원형 도장(slam 모션).",
+      "html": "<div class=\"ds-stamp-mark\">참 잘<br>했어요</div>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-stamp-mark{display:inline-grid;place-items:center;width:5.6em;font:400 2.1rem/1.05 var(--f-mark);color:var(--red);border:.14em solid currentColor;border-radius:50%;aspect-ratio:1;padding:.5em;text-align:center;transform:rotate(-12deg);-webkit-mask:var(--speckle) 0 0/140px;mask:var(--speckle) 0 0/140px;animation:ds-slam .42s cubic-bezier(.2,.8,.3,1) both}@keyframes ds-slam{0%{transform:scale(2.6) rotate(-4deg);opacity:0}55%{transform:scale(.92) rotate(-13deg);opacity:1;filter:blur(1.6px)}100%{transform:scale(1) rotate(-12deg);filter:blur(0)}}@media (prefers-reduced-motion:reduce){.ds-stamp-mark{animation:none}}"
+    },
+    {
+      "name": "남은 시간 쪽지",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "HUD·TV 시계. 노란 쪽지에 매직 숫자, 마지막 순간 검정-노랑이 뒤집혀 맥박친다.",
+      "html": "<div class=\"ds-clocks\"><span class=\"ds-clock\">1:39</span><span class=\"ds-clock warn\">0:09</span></div>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-clocks{display:flex;gap:28px}.ds-clock{display:inline-block;font:400 3.1rem/1 var(--f-mark);font-variant-numeric:tabular-nums;background:var(--note);color:var(--ink);padding:.12em .45em .06em;border-radius:.08em .08em .3em .08em;box-shadow:0 8px 12px -8px rgba(40,15,0,.7);transform:rotate(1deg)}.ds-clock.warn{background:var(--ink);color:var(--note);animation:ds-pulse 1s infinite}@keyframes ds-pulse{50%{transform:rotate(1deg) scale(1.07)}}@media (prefers-reduced-motion:reduce){.ds-clock.warn{animation:none}}"
+    },
+    {
+      "name": "점선 쪽지 탭",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "보조 길(연습, 손동작 시험, 설명서). 봉투 아래 점선 테두리 쪽지.",
+      "html": "<a class=\"ds-slip\" href=\"#\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 4.5v15l12.5-7.5L7 4.5Z\"/></svg>TV 없이 연습</a>",
+      "css": ":host{--kraft:#c18b55;--kraft-dk:#8e5a2d;--kraft-deep:#5a3518;--ink:#1d130b;--ink-soft:#4a3220;--red:#d42a2f;--red-dk:#9f1a1f;--paper:#fbf9f2;--paper-line:#e6dfcd;--thermal:#3b3833;--note:#ffd94a;--f-mark:'Jua','Gowun Dodum',sans-serif;--f-body:'Gowun Dodum','Jua',sans-serif;--f-num:'Nanum Gothic Coding',ui-monospace,monospace;--speckle-lt:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -22 0 0 0 16.3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");--speckle:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -20 0 0 0 13.4'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E\");} .ds-slip{display:inline-flex;align-items:center;gap:8px;font:400 1.1rem/1 var(--f-mark);color:var(--ink);background:rgba(251,249,242,.85);border:2px dashed var(--kraft-deep);border-radius:12px;padding:12px 16px;text-decoration:none}.ds-slip:hover{background:var(--paper)}.ds-slip:focus-visible{outline:4px solid var(--ink);outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "붕어빵 봉투 · 영수증 · 도장",
+    "overview": "화면은 붕어빵 가게 계산대 위에 놓인 종이 물건들이다. 바탕은 언제나 진한 크라프트 봉투 종이(그레인과 섬유 결)이고, 그 위에 검은 굵은 매직 손글씨로 이름과 지시를 쓴다. 누를 수 있는 것과 맞힌 것에는 빨간 고무 도장이 찍히고, 숫자와 기록은 톱니 가장자리 흰 감열지 영수증에 모노 숫자로 인쇄되며, 주문과 알림은 테이프로 붙인 노란 포스트잇 쪽지에 적힌다. 웹페이지의 카드 목록, 크림색 단색 배경, 관리 화면 같은 표 구성은 이 세계에 없다.\n\n밀도는 교실 기준이다. 굽기 탭은 1~1.5m 거리, TV는 교실 반대편에서 읽혀야 하므로 글씨와 목표물이 크고(본문 20px, 버튼 최소 58px, 정답 선택지 최소 66px) 말은 짧다. 종이 물건은 살짝 기울어져(-3deg에서 2deg 사이) 손으로 붙인 느낌을 내고, 종이가 바닥에서 조금 뜬 부드러운 갈색 그림자로만 깊이를 만든다.\n\n움직임은 두 가지 서명을 중심으로 돈다. 정답·판매 때 빨간 도장이 크게 내려와 살짝 기울며 '쾅' 찍히는 모션, 그리고 영수증 띠가 한 줄씩 인쇄되며 길어지는 모션. 곧 바뀔 상태(뒤집기 직전)는 노란 점선 깜빡임으로 미리 알린다.",
+    "keyCharacteristics": [
+      "크라프트 봉투 종이가 모든 화면의 바탕(그레인 + 섬유 결 + 가장자리 그늘).",
+      "검은 매직(Jua)이 제목·지시·라벨, 부드러운 손글씨 고딕(Gowun Dodum)이 긴 문장, 모노(Nanum Gothic Coding 700)가 숫자.",
+      "빨간 도장 잉크는 누를 것·정답·판매에만, 잉크 빈 자국(스펙클 마스크)과 함께.",
+      "흰 감열지 영수증(톱니 가장자리)이 기록·순위·참가 양식의 그릇.",
+      "노란 포스트잇(테이프 한 조각)이 주문·알림·남은 시간.",
+      "봉투 접는 선(점선)과 영수증 톱니가 곧 레이아웃의 구역 나눔.",
+      "직접 그린 SVG 아이콘 한 벌(24칸, 2.3 선 굵기, 둥근 끝)."
+    ],
+    "rules": [
+      {
+        "name": "The Stamp Ink Rule",
+        "body": "빨간 면과 빨간 도장은 누를 수 있는 것, 정답, 판매에만 찍는다. 문제지의 빨간 여백선과 문제 번호는 공책 종이에 원래 인쇄된 빨강이라 허용하지만, 그 밖의 장식·제목·상태 표시에는 빨강을 쓰지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Four Materials Rule",
+        "body": "새 색은 만들지 않는다. 바탕은 크라프트, 글씨는 매직 검정, 기록은 감열지 흰색, 알림은 포스트잇 노랑, 행동은 도장 빨강. 이 다섯 역할 밖의 색이 필요하면 그건 새 물건을 만들고 있는 것이다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Swap-to-Warn Rule",
+        "body": "시간이 거의 다 되면 노란 바탕 검은 글씨가 검은 바탕 노란 글씨로 뒤집힌다(색만이 아니라 깜빡임·크기 변화도 함께). 빨강으로 경고하지 않는다.",
+        "section": "colors"
+      },
+      {
+        "name": "The Marker-Writes, Printer-Counts Rule",
+        "body": "사람이 쓴 말(이름, 지시, 라벨)은 Jua 매직, 기계가 찍은 숫자(돈, 개수, 코드)는 Nanum Gothic Coding. 남은 시간처럼 손으로 쓴 쪽지 위의 숫자는 Jua에 `tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Bold-Marker Rule",
+        "body": "Jua는 언제나 400. 굵게 하려면 크기를 키운다.",
+        "section": "typography"
+      },
+      {
+        "name": "The Fold-Line Grid Rule",
+        "body": "구역을 나눌 때는 상자 테두리 대신 봉투 접는 점선(3px, 2·10 대시)이나 영수증 톱니·점선 괘선을 쓴다.",
+        "section": "layout"
+      },
+      {
+        "name": "The Paper-Lift Rule",
+        "body": "그림자는 종이가 뜬 높이만 말한다. 딱딱한 오프셋 그림자, 회색·검정 중립 그림자, 빛나는 글로우는 쓰지 않는다.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Cut-Paper Rule",
+        "body": "새 그릇을 만들 땐 먼저 어떤 종이를 어떻게 잘랐는지(톱니, 접힘, 말린 모서리, 끈 구멍)를 정하고 반경은 그다음에 정한다.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** 모든 화면 바탕을 `kraft`에 그레인·섬유 노이즈를 겹친 봉투 종이로 깐다. 단색 크림·흰 배경으로 바꾸지 않는다.",
+      "**Do** 누를 수 있는 것을 빨간 도장 버튼(흰 안쪽 링, 스펙클 마스크, 최소 58px)으로 만든다.",
+      "**Do** 숫자 기록(매출, 개수, 방 번호)은 흰 감열지 위 Nanum Gothic Coding 700 tabular-nums로 찍는다.",
+      "**Do** 주문·알림·남은 시간은 노란 포스트잇(`note`)에 매직 검정으로 쓰고, 마지막 순간에는 검정-노랑을 뒤집어 경고한다.",
+      "**Do** 곧 바뀔 상태는 미리(1.2초 전) 노란 점선 깜빡임으로 예고한다.",
+      "**Do** 그림자는 따뜻한 갈색 rgba로 아래로 떨어지는 종이 뜸만 쓴다.",
+      "**Do** 아이콘은 `src/icons.ts`의 직접 그린 SVG 한 벌(24칸, stroke 2.3, 둥근 끝)에서 꺼내 쓰고, 새 아이콘도 같은 손으로 그린다.",
+      "**Do** 상태는 색만이 아니라 글자로도 적는다(맛 배지 글자, \"받을 재료\", \"없음\").",
+      "**Do** `prefers-reduced-motion`에서 모든 애니메이션과 전환을 사실상 0으로 줄인다."
+    ],
+    "donts": [
+      "**Don't** 빨강을 장식, 제목, 시간 경고, 읽기만 하는 상태에 쓰지 않는다. 빨강은 누를 것·정답·판매의 도장 잉크다(노란 쪽지 위 오류 글자의 `red-dk`만 예외).",
+      "**Don't** 웹페이지식 카드 목록, 둥근 흰 카드 그리드, 관리 화면 표로 화면을 짜지 않는다. 그릇은 영수증·쪽지·가격표·봉투 중 하나다.",
+      "**Don't** Jua를 굵게(700) 쓰거나 대문자식 자간 벌림 라벨을 만들지 않는다.",
+      "**Don't** 딱딱한 오프셋 그림자, 회색 중립 그림자, 글로우를 쓰지 않는다.",
+      "**Don't** 이모지나 글꼴 기호를 아이콘 대신 쓰지 않는다.",
+      "**Don't** 외부 글꼴 서버에서 글꼴을 불러오지 않는다."
+    ]
+  }
+}
