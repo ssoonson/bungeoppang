@@ -34,6 +34,7 @@ interface Mold extends Rect {
   filling: Flavor | null;
   flipAnim: number;
   smoked: boolean;
+  flipHand: number; // 이 틀을 뒤집은 손(열림 판단에 씀)
 }
 
 interface Fish {
@@ -99,6 +100,20 @@ export interface GameOpts {
   elapsed?: () => number;
 }
 
+/** 손 하나가 가진 상태(두 손이면 두 개) */
+interface HandCtx {
+  cursor: Input;
+  held: Held | null;
+  hover: Target | null;
+  prevDown: boolean;
+  lostSince: number;
+  lastMove: { x: number; y: number; t: number };
+}
+const NO_INPUT: Input = { x: W / 2, y: H / 2, present: false, down: false, flip: false, source: 'touch', hint: '' };
+function newHand(): HandCtx {
+  return { cursor: { ...NO_INPUT }, held: null, hover: null, prevDown: false, lostSince: 0, lastMove: { x: 0, y: 0, t: 0 } };
+}
+
 type Target =
   | { type: 'mold'; i: number; r: Rect }
   | { type: 'bin'; ing: Ing; r: Rect }
@@ -146,6 +161,9 @@ export class Game {
   private flash: { ing: Ing; t: number } | null = null;
   cursor: Input = { x: W / 2, y: H / 2, present: false, down: false, flip: false, source: 'touch', hint: '' };
   hover: Target | null = null;
+  /** 두 손: 처리할 때마다 held/hover/cursor 등을 그 손의 것으로 바꿔 끼움 */
+  hands: HandCtx[] = [newHand(), newHand()];
+  cur = 0;
   lv: Lv = 1;
   shake = 0;
 
@@ -169,7 +187,7 @@ export class Game {
     const n = this.L.molds;
     if (this.molds.length > n) this.molds.length = n;
     while (this.molds.length < n)
-      this.molds.push({ i: this.molds.length, x: 0, y: 0, w: 0, h: 0, state: 'empty', t: this.t, filling: null, flipAnim: 0, smoked: false });
+      this.molds.push({ i: this.molds.length, x: 0, y: 0, w: 0, h: 0, state: 'empty', t: this.t, filling: null, flipAnim: 0, smoked: false, flipHand: 0 });
     const cols = n === 6 ? 3 : 2;
     const rows = Math.ceil(n / cols);
     const area = { x: 30, y: 92, w: 870, h: 490 };
@@ -213,7 +231,40 @@ export class Game {
   stop() {
     this.running = false;
     this.ended = true;
-    if (this.held) this.returnHeld();
+    for (let i = 0; i < this.hands.length; i++) {
+      this.useHand(i);
+      if (this.held) this.returnHeld();
+    }
+    this.saveHand();
+  }
+
+  /** 지금 다루는 손을 바꿈 */
+  useHand(i: number) {
+    this.saveHand();
+    const h = this.hands[i];
+    this.cur = i;
+    this.cursor = h.cursor;
+    this.held = h.held;
+    this.hover = h.hover;
+    this.prevDown = h.prevDown;
+    this.lostSince = h.lostSince;
+    this.lastMove = h.lastMove;
+  }
+
+  saveHand() {
+    const h = this.hands[this.cur];
+    h.cursor = this.cursor;
+    h.held = this.held;
+    h.hover = this.hover;
+    h.prevDown = this.prevDown;
+    h.lostSince = this.lostSince;
+    h.lastMove = this.lastMove;
+  }
+
+  /** 누군가 반죽을 들고 있는지(빈 틀에 미리 보기) */
+  anyHolding(ing: Ing) {
+    this.saveHand();
+    return this.hands.some((h) => h.held?.kind === 'ing' && h.held.ing === ing);
   }
 
   emit() {
@@ -255,8 +306,8 @@ export class Game {
   }
 
   // ── 매 화면 갱신 ──
-  update(dt: number, input: Input) {
-    this.cursor = input;
+  update(dt: number, input: Input | Input[]) {
+    const inputs = Array.isArray(input) ? input : [input];
     const lvNow = this.levelNow();
     if (lvNow !== this.lv) {
       this.lv = lvNow;
@@ -264,13 +315,30 @@ export class Game {
       this.float(`${lvNow}단계!`, 465, 330, 'big');
       sfx.ready();
     }
+    if (this.running) this.t += dt;
+    for (let i = 0; i < this.hands.length; i++) {
+      this.useHand(i);
+      this.updateHand(inputs[i] ?? NO_INPUT);
+    }
+    this.saveHand();
     if (!this.running) {
       this.updateFloaters();
       return;
     }
-    this.t += dt;
-    if (Math.hypot(input.x - this.lastMove.x, input.y - this.lastMove.y) > 10) this.lastMove = { x: input.x, y: input.y, t: this.t };
+    this.updateMolds();
+    this.updateGuests(dt);
+    this.updateFloaters();
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
+  }
 
+  /** 손 하나의 집기·놓기·뒤집기 */
+  updateHand(input: Input) {
+    this.cursor = input;
+    if (!this.running) {
+      this.hover = null;
+      return;
+    }
+    if (Math.hypot(input.x - this.lastMove.x, input.y - this.lastMove.y) > 10) this.lastMove = { x: input.x, y: input.y, t: this.t };
     this.hover = input.present ? this.findTarget(input.x, input.y) : null;
 
     // 손을 놓치면 0.5초 뒤 집던 재료를 제자리로
@@ -285,11 +353,6 @@ export class Game {
       if (input.flip) this.flipAt(input);
     }
     this.prevDown = input.down && input.present;
-
-    this.updateMolds();
-    this.updateGuests(dt);
-    this.updateFloaters();
-    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
   }
 
   updateFloaters() {
@@ -337,9 +400,10 @@ export class Game {
           break;
         case 'flipped': {
           // 손이 틀 밖으로 나가거나 0.5초 멈추면 열림
-          const over = this.cursor.present && this.hover?.type === 'mold' && this.hover.i === m.i;
-          const still = this.t - this.lastMove.t >= 0.5 && e >= 0.3;
-          if (e >= 0.3 && (!over || still || this.cursor.source === 'touch' || e > 2)) {
+          const h = this.hands[m.flipHand] ?? this.hands[0];
+          const over = h.cursor.present && h.hover?.type === 'mold' && h.hover.i === m.i;
+          const still = this.t - h.lastMove.t >= 0.5 && e >= 0.3;
+          if (e >= 0.3 && (!over || still || h.cursor.source === 'touch' || e > 2)) {
             this.setMold(m, 'open');
             sfx.clack();
           }
@@ -577,6 +641,7 @@ export class Game {
     const m = this.molds[tg.i];
     if (m.state === 'ready1') {
       this.setMold(m, 'flipped');
+      m.flipHand = this.cur;
       m.flipAnim = 0.35;
       sfx.flip();
     } else if (m.state === 'ready2') {
@@ -606,9 +671,16 @@ export class Game {
     this.drawSlots(ctx);
     this.drawTrash(ctx);
     this.guests.forEach((g) => this.drawGuest(ctx, g));
-    this.drawHover(ctx);
+    for (let i = 0; i < this.hands.length; i++) {
+      this.useHand(i);
+      this.drawHover(ctx);
+    }
     this.drawFloaters(ctx);
-    this.drawCursor(ctx);
+    for (let i = 0; i < this.hands.length; i++) {
+      this.useHand(i);
+      this.drawCursor(ctx);
+    }
+    this.saveHand();
     ctx.restore();
   }
 
@@ -736,7 +808,7 @@ export class Game {
       this.drawSmoke(ctx, cx, m.y + 10, 2);
       noteLabel(ctx, '쓰레기통에 버려요', cx, m.y - 2, 24, true);
     }
-    if (m.state === 'empty' && this.held?.kind === 'ing' && this.held.ing === 'batter') {
+    if (m.state === 'empty' && this.anyHolding('batter')) {
       this.drawFishImg(ctx, cx, cy, fw, 'saturate(0.2) brightness(1.5)', 0.35 + 0.25 * Math.sin(this.t * 6));
     }
   }
@@ -995,7 +1067,7 @@ export class Game {
       }
     }
     if (c.source !== 'hand') return;
-    drawHandCursor(ctx, c.x, c.y, c.down);
+    drawHandCursor(ctx, c.x, c.y, c.down, this.cur);
   }
 }
 
@@ -1280,7 +1352,7 @@ const HAND_PINCH = new Path2D(
 );
 
 /** 손 표시: 펼친 손 / 집은 손 (직접 그린 모양) */
-export function drawHandCursor(ctx: CanvasRenderingContext2D, x: number, y: number, down: boolean) {
+export function drawHandCursor(ctx: CanvasRenderingContext2D, x: number, y: number, down: boolean, side = 0) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, 34, 0, Math.PI * 2);
@@ -1294,6 +1366,11 @@ export function drawHandCursor(ctx: CanvasRenderingContext2D, x: number, y: numb
   ctx.strokeStyle = down ? PAPER : INK;
   ctx.stroke();
   ctx.translate(x - 19, y - 20);
+  // 왼쪽 손 표시는 좌우를 뒤집어 왼손 모양으로
+  if (side === 0) {
+    ctx.translate(38, 0);
+    ctx.scale(-1, 1);
+  }
   ctx.scale(1.6, 1.6);
   ctx.lineWidth = 2.2;
   ctx.lineCap = 'round';

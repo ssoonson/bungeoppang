@@ -54,8 +54,18 @@ function fit() {
 }
 addEventListener('resize', fit);
 
-// ───────────── 터치(손 인식이 안 될 때) ─────────────
-const touch = { present: false, down: false, x: 0, y: 0, flip: false, releaseFrame: false, last: 0, lastUp: { t: 0, x: 0, y: 0 } };
+// ───────────── 터치(손 인식이 안 될 때): 두 손가락까지 따로 ─────────────
+interface TouchSlot {
+  id: number;
+  down: boolean;
+  x: number;
+  y: number;
+  flip: boolean;
+  releaseFrame: boolean;
+  lastUp: { t: number; x: number; y: number };
+}
+const touches: TouchSlot[] = [0, 1].map(() => ({ id: -1, down: false, x: 0, y: 0, flip: false, releaseFrame: false, lastUp: { t: 0, x: 0, y: 0 } }));
+let touchLast = 0;
 function toLogical(ev: PointerEvent) {
   const r = canvas.getBoundingClientRect();
   return { x: ((ev.clientX - r.left) / r.width) * W, y: ((ev.clientY - r.top) / r.height) * H };
@@ -64,54 +74,65 @@ canvas.addEventListener('pointerdown', (ev) => {
   unlockAudio();
   const p = toLogical(ev);
   const now = performance.now();
-  if (now - touch.lastUp.t < 350 && Math.hypot(p.x - touch.lastUp.x, p.y - touch.lastUp.y) < 70) touch.flip = true;
-  Object.assign(touch, { present: true, down: true, x: p.x, y: p.y, last: now });
-  canvas.setPointerCapture(ev.pointerId);
+  // 비어 있는 손가락 자리: 방금 그 근처를 두 번 톡 한 자리가 있으면 그 자리(뒤집기)
+  let k = touches.findIndex((t) => !t.down && now - t.lastUp.t < 350 && Math.hypot(p.x - t.lastUp.x, p.y - t.lastUp.y) < 70);
+  const dbl = k >= 0;
+  if (k < 0) k = touches.findIndex((t) => !t.down);
+  if (k < 0) return;
+  const t = touches[k];
+  Object.assign(t, { id: ev.pointerId, down: true, x: p.x, y: p.y, flip: dbl });
+  touchLast = now;
+  try {
+    canvas.setPointerCapture(ev.pointerId);
+  } catch {
+    /* 이미 끝난 손가락 */
+  }
 });
 canvas.addEventListener('pointermove', (ev) => {
-  if (!touch.down) return;
+  const t = touches.find((x) => x.down && x.id === ev.pointerId);
+  if (!t) return;
   const p = toLogical(ev);
-  touch.x = p.x;
-  touch.y = p.y;
-  touch.last = performance.now();
+  t.x = p.x;
+  t.y = p.y;
+  touchLast = performance.now();
 });
 const up = (ev: PointerEvent) => {
-  if (!touch.down) return;
+  const t = touches.find((x) => x.down && x.id === ev.pointerId);
+  if (!t) return;
   const p = toLogical(ev);
-  touch.down = false;
-  touch.releaseFrame = true;
-  touch.lastUp = { t: performance.now(), x: p.x, y: p.y };
-  touch.last = performance.now();
+  t.down = false;
+  t.releaseFrame = true;
+  t.lastUp = { t: performance.now(), x: p.x, y: p.y };
+  touchLast = performance.now();
 };
 canvas.addEventListener('pointerup', up);
 canvas.addEventListener('pointercancel', up);
 
-function readInput(now: number): Input {
+const HINT: Record<string, string> = { show: '손을 화면에 보여 주세요', closer: '조금 앞으로', farther: '조금 뒤로', '': '' };
+
+/** 손(또는 손가락) 두 개의 입력. 터치를 쓰는 중이면 터치가 우선 */
+function readInput(now: number): Input[] {
   const hs = handOn ? tracker.update(now) : null;
-  const touchRecent = now - touch.last < 1500;
-  if (touch.down || touch.releaseFrame || touchRecent || !hs) {
-    const inp: Input = {
-      x: touch.x,
-      y: touch.y,
-      present: touch.down || touch.releaseFrame,
-      down: touch.down,
-      flip: touch.flip,
-      source: 'touch',
-      hint: '',
-    };
-    touch.flip = false;
-    touch.releaseFrame = false;
-    return inp;
+  const touchRecent = now - touchLast < 1500 || touches.some((t) => t.down || t.releaseFrame);
+  if (touchRecent || !hs) {
+    return touches.map((t) => {
+      const inp: Input = { x: t.x, y: t.y, present: t.down || t.releaseFrame, down: t.down, flip: t.flip, source: 'touch', hint: '' };
+      t.flip = false;
+      t.releaseFrame = false;
+      return inp;
+    });
   }
-  return {
-    x: hs.x * W,
-    y: hs.y * H,
-    present: hs.present,
-    down: hs.pinch,
-    flip: hs.flip,
+  const anyHand = hs.some((h) => h.present);
+  return hs.map((h, k) => ({
+    x: h.x * W,
+    y: h.y * H,
+    present: h.present,
+    down: h.pinch,
+    flip: h.flip,
     source: 'hand',
-    hint: hs.hint === 'show' ? '손을 화면에 보여 주세요' : hs.hint === 'closer' ? '조금 앞으로' : hs.hint === 'farther' ? '조금 뒤로' : '',
-  };
+    // 안내 문구는 손이 하나도 안 보일 때와, 보이는 손의 거리 문제만
+    hint: k === 0 ? (anyHand ? HINT[hs.find((x) => x.present)?.hint || ''] : HINT.show) : '',
+  }));
 }
 
 // ───────────── 그리기 반복 ─────────────
@@ -125,7 +146,7 @@ function loop(now: number) {
     game.update(dt, inp);
     ctx.clearRect(0, 0, W, H);
     game.draw(ctx);
-    showHint(inp.hint && game.running ? inp.hint : '');
+    showHint(inp[0].hint && game.running ? inp[0].hint : '');
     tick();
   }
   requestAnimationFrame(loop);
@@ -639,7 +660,7 @@ function finishPractice() {
 }
 
 // ───────────── 손동작 시험 ─────────────
-const test = { pinch: 0, flip: 0, wasPinch: false, log: [] as string[] };
+const test = { pinch: [0, 0], flip: [0, 0], wasPinch: [false, false] };
 function startTest() {
   if (!handOn) return cameraStep(() => startTest());
   mode = 'test';
@@ -648,23 +669,27 @@ function startTest() {
   hud.innerHTML = '';
 }
 function testFrame(now: number) {
-  const s = tracker.update(now);
-  if (s.pinch && !test.wasPinch) test.pinch++;
-  test.wasPinch = s.pinch;
-  if (s.flip) {
-    test.flip++;
-    sfx.flip();
-  }
+  const both = tracker.update(now);
+  both.forEach((h, k) => {
+    if (h.pinch && !test.wasPinch[k]) test.pinch[k]++;
+    test.wasPinch[k] = h.pinch;
+    if (h.flip) {
+      test.flip[k]++;
+      sfx.flip();
+    }
+  });
+  const s = tracker.state;
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(193,139,85,0.9)';
   ctx.fillRect(0, 0, W, H);
-  if (s.present) drawHandCursor(ctx, s.x * W, s.y * H, s.pinch);
+  both.forEach((h, k) => h.present && drawHandCursor(ctx, h.x * W, h.y * H, h.pinch, k));
   overlay.innerHTML = `
     <div class="ov test receipt"><h2>손동작 시험</h2>
-      <p>집기(엄지·검지 붙이기)와 뒤집기(손바닥↔손등)를 10번씩 해 보고, 센 횟수와 비교해 보세요.</p>
+      <p>양손으로 집기(엄지·검지 붙이기)와 뒤집기(손바닥↔손등)를 10번씩 해 보고, 센 횟수와 비교해 보세요.</p>
       <div class="result-lines" style="max-width:none">
-        <div class="rline"><span>집기 횟수</span><b class="num">${test.pinch}</b></div>
-        <div class="rline"><span>뒤집기 횟수</span><b class="num">${test.flip}</b></div>
+        <div class="rline"><span>보이는 손</span><b class="num">${both.filter((h) => h.present).length}개</b></div>
+        <div class="rline"><span>집기 (왼손 · 오른손)</span><b class="num">${test.pinch[0]} · ${test.pinch[1]}</b></div>
+        <div class="rline"><span>뒤집기 (왼손 · 오른손)</span><b class="num">${test.flip[0]} · ${test.flip[1]}</b></div>
         <div class="rline"><span>초당 인식</span><b class="num">${s.fps}회</b></div>
         <div class="rline"><span>한 번 인식 시간</span><b class="num">${s.latency.toFixed(0)}ms</b></div>
         <div class="rline"><span>손 크기</span><b class="num">${(s.handSize * 100).toFixed(0)}%</b></div>
