@@ -33,6 +33,8 @@ const ROOM_TTL = 12 * 60 * 60 * 1000; // 12시간 뒤 방 지우기
 const COUNTDOWN_MS = 3500;
 const MAX_TEAMS = 8;
 const MAX_MEMBERS = 5;
+/** 방 상태를 저장소에 모아서 쓰는 간격(무료 요금제 '하루 쓰기 10만 줄'을 아끼려고) */
+const FLUSH_MS = 4000;
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -171,6 +173,9 @@ export class Room extends DurableObject<Env> {
   questions: Question[] = [];
   qmap = new Map<string, Question>();
   stats: Record<string, StatRec> = {}; // key: 판|모둠|문제
+  private dirty = false;
+  private statsDirty = false;
+  private flushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -208,7 +213,7 @@ export class Room extends DurableObject<Env> {
     };
     this.setQuestions([]);
     this.stats = {};
-    await this.save();
+    await this.flush();
     await this.ctx.storage.setAlarm(this.s.createdAt + ROOM_TTL);
     return true;
   }
@@ -225,8 +230,31 @@ export class Room extends DurableObject<Env> {
   }
 
   // ── 저장과 알림 ──
+  /**
+   * 바뀐 것을 표시만 하고, 몇 초에 한 번 모아서 씀.
+   * 화면에는 바로 알리고(broadcast) 저장만 늦추므로 게임은 그대로 빠름.
+   * 타이머가 남아 있는 동안에는 방이 잠들지 않아 기록이 사라지지 않음.
+   */
   async save() {
-    if (this.s) await this.ctx.storage.put('state', this.s);
+    this.dirty = true;
+    if (!this.flushTimer) this.flushTimer = setTimeout(() => void this.flush(), FLUSH_MS);
+  }
+
+  saveStats() {
+    this.statsDirty = true;
+    void this.save();
+  }
+
+  async flush() {
+    if (this.flushTimer) clearTimeout(this.flushTimer);
+    this.flushTimer = null;
+    if (!this.s) return;
+    const entries: Record<string, unknown> = {};
+    if (this.dirty) entries.state = this.s;
+    if (this.statsDirty) entries.stats = this.stats;
+    this.dirty = false;
+    this.statsDirty = false;
+    if (Object.keys(entries).length) await this.ctx.storage.put(entries);
   }
 
   view(): RoomView {
@@ -313,6 +341,8 @@ export class Room extends DurableObject<Env> {
     const now = Date.now();
     if (now >= s.createdAt + ROOM_TTL) {
       for (const ws of this.ctx.getWebSockets()) ws.close(4000, 'room expired');
+      if (this.flushTimer) clearTimeout(this.flushTimer);
+      this.flushTimer = null;
       await this.ctx.storage.deleteAll();
       this.s = null;
       return;
@@ -325,6 +355,8 @@ export class Room extends DurableObject<Env> {
     if (changed) {
       await this.commit();
       this.pushNoQuestionIfEnded();
+      // 마감 기록은 바로 저장
+      if (s.phase === 'ended') await this.flush();
     }
     await this.scheduleAlarm();
   }
@@ -557,7 +589,7 @@ export class Room extends DurableObject<Env> {
       rush,
     });
     if (m.lockUntil > now) this.send(ws, { t: 'lock', until: m.lockUntil });
-    await this.ctx.storage.put('stats', this.stats);
+    this.saveStats();
     await this.commit();
   }
 
@@ -721,7 +753,7 @@ export class Room extends DurableObject<Env> {
         this.pushAsks(m.team);
       }
     }
-    await this.ctx.storage.put('stats', this.stats);
+    this.saveStats();
     await this.commit();
   }
 
@@ -950,11 +982,19 @@ export class Room extends DurableObject<Env> {
   async webSocketClose(ws: WebSocket) {
     ws.serializeAttachment(null);
     this.broadcast();
+    await this.flushIfEmpty();
   }
 
   async webSocketError(ws: WebSocket) {
     ws.serializeAttachment(null);
     this.broadcast();
+    await this.flushIfEmpty();
+  }
+
+  /** 모두 나가면 남은 것을 바로 저장 */
+  async flushIfEmpty() {
+    const left = this.ctx.getWebSockets().some((w) => w.deserializeAttachment());
+    if (!left) await this.flush();
   }
 }
 
