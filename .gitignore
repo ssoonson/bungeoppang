@@ -1,0 +1,5 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+public/mediapipe/vision_wasm_internal.*
