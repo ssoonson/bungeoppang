@@ -63,6 +63,8 @@ export interface Live {
   happy: number;
   correct: number;
   answered: number;
+  /** 최근에 판 맛(r=팥, c=슈크림, z=피자 치즈), TV 영수증 줄 */
+  recent?: string;
 }
 export const EMPTY_LIVE: Live = { sales: 0, sold: 0, burnt: 0, happy: 0, correct: 0, answered: 0 };
 
@@ -116,7 +118,7 @@ export type ClientMsg =
   | { t: 'again' }
   | { t: 'lobby' }
   // 굽기 탭
-  | { t: 'live'; round: number; sales: number; sold: number; burnt: number; happy: number }
+  | { t: 'live'; round: number; sales: number; sold: number; burnt: number; happy: number; recent?: string }
   | { t: 'use'; ing: Ing; seq: number }
   // 재료 담당
   | { t: 'next' }

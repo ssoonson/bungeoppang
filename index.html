@@ -2,39 +2,40 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<meta name="theme-color" content="#ff922b" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#8e5a2d" />
 <link rel="icon" href="/art/fish.png" />
-<link rel="stylesheet" href="/src/style.css" />
 <title>붕어빵 타이쿤</title>
 </head>
 <body>
-<div class="wrap">
-  <div class="hero">
-    <img src="/art/fish.png" alt="" />
-    <h1>붕어빵 타이쿤</h1>
-    <p class="muted">손동작으로 붕어빵을 굽고, 문제를 풀어 재료를 모아요</p>
+<main class="home">
+  <div class="bag-front">
+    <div class="bag-mouth" aria-hidden="true"></div>
+    <div class="bag-print">
+      <div class="logo">
+        <div class="print">
+          <div>
+            <img src="/art/fish.png" alt="" width="300" height="175" />
+            <h1><span>공부해서 굽는</span>붕어빵 타이쿤</h1>
+          </div>
+        </div>
+        <p>문제 맞혀 재료 벌고, 손으로 구워 팔아요</p>
+        <div class="note price-note">
+          <b>오늘의 가격표</b>
+          <span>정답 1개</span><span>재료 1묶음</span>
+          <span>팥 붕어빵</span><span class="num">1,000원</span>
+          <span>슈크림 붕어빵</span><span class="num">1,200원</span>
+          <span>피자 치즈 붕어빵</span><span class="num">1,500원</span>
+        </div>
+      </div>
+      <div class="roles-wrap">
+        <h2 id="roomNote">누구로 들어갈까요?</h2>
+        <nav class="roles" id="roles" aria-label="역할 고르기"></nav>
+        <div class="slips" id="slips"></div>
+      </div>
+    </div>
   </div>
-  <div id="roomNote" class="card" hidden></div>
-  <div class="menu">
-    <a href="/tv.html" class="main" id="m-tv"><div class="ic">📺</div><b>교실 TV</b><span>선생님 노트북에서 방을 열어요</span></a>
-    <a href="/tab.html" class="main" id="m-tab"><div class="ic">🐟</div><b>굽기 탭</b><span>모둠 태블릿 1대 · 카메라로 굽기</span></a>
-    <a href="/member.html" class="main" id="m-member"><div class="ic">📚</div><b>재료 담당</b><span>내 기기로 문제를 풀어 재료 모으기</span></a>
-    <a href="/tab.html?practice=1"><div class="ic">🎮</div><b>TV 없이 연습</b><span>태블릿 한 대로 2분 연습</span></a>
-    <a href="/tab.html?test=1"><div class="ic">🧪</div><b>손동작 시험</b><span>집기·뒤집기가 잘 잡히는지 확인</span></a>
-    <a href="/guide.html"><div class="ic">📖</div><b>선생님용 설명서</b><span>수업 진행 순서와 문제 만들기</span></a>
-  </div>
-</div>
-<script type="module">
-  const room = new URLSearchParams(location.search).get('room');
-  if (room && /^\d{4}$/.test(room)) {
-    document.getElementById('m-tab').href = '/tab.html?room=' + room;
-    document.getElementById('m-member').href = '/member.html?room=' + room;
-    document.getElementById('m-tv').hidden = true;
-    const n = document.getElementById('roomNote');
-    n.hidden = false;
-    n.innerHTML = '<b>방 ' + room + '</b>에 들어가요. 모둠 태블릿이면 <b>굽기 탭</b>, 내 기기면 <b>재료 담당</b>을 눌러요.';
-  }
-</script>
+</main>
+<script type="module" src="/src/home.ts"></script>
 </body>
 </html>

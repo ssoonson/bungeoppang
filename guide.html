@@ -4,20 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" href="/art/fish.png" />
-<link rel="stylesheet" href="/src/style.css" />
 <title>선생님용 설명서 · 붕어빵 타이쿤</title>
-<style>
-  .guide h2 { margin-top: 28px; }
-  .guide table { border-collapse: collapse; width: 100%; background: #fff; }
-  .guide th, .guide td { border: 2px solid #e8c39e; padding: 8px 10px; text-align: left; vertical-align: top; }
-  .guide th { background: #fff4e6; }
-  .guide code { background: #fff4e6; padding: 1px 6px; border-radius: 6px; }
-</style>
 </head>
 <body>
-<div class="wrap guide">
-  <div class="card">
-    <h1>📖 선생님용 설명서</h1>
+<div class="bag-edge" aria-hidden="true"></div>
+<main class="guide receipt-shadow">
+  <div class="receipt">
+    <h1>선생님용 설명서</h1>
     <p>한 판은 <b>재료 모으기(2분) → 영업(3분) → 마감</b> 순서로, 수업 시간 약 10분입니다. 모둠마다 굽기 담당 1명이 모둠 탭 앞에서 손동작으로 굽고, 나머지 모둠원은 각자 기기로 문제를 풀어 재료를 보냅니다.</p>
 
     <h2>준비물</h2>
@@ -74,8 +67,9 @@
 
     <h2>개인정보</h2>
     <p>카메라 영상과 손 인식은 모둠 탭 안에서만 처리합니다. 서버에는 가게 이름·별명·매출·개수·정답 수만 저장하고, 방은 12시간 뒤 지워집니다. 학생 실명은 쓰지 않습니다.</p>
-    <p><a class="btn" href="/">처음으로</a></p>
+    <p><a class="stamp-btn line sm" href="/">처음으로</a></p>
   </div>
-</div>
+</main>
+<script type="module">import '/src/fonts.ts'; import '/src/style.css';</script>
 </body>
 </html>

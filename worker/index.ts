@@ -590,6 +590,7 @@ export class Room extends DurableObject<Env> {
         live.sold = clamp(msg.sold, 0, 9999);
         live.burnt = clamp(msg.burnt, 0, 9999);
         live.happy = clamp(msg.happy, 0, 9999);
+        live.recent = String(msg.recent || '').replace(/[^rcz]/g, '').slice(-20);
         return this.commit();
       }
       if (msg.t === 'use' && s.settings.mode === 'learn' && s.phase === 'business') {

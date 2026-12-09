@@ -1,8 +1,12 @@
+import '../fonts';
 import '../style.css';
+import { fontsReady } from '../fonts';
+import { icon } from '../icons';
+import { joinForm as renderJoin } from '../joinform';
 import { Conn, deviceId, esc, fullscreenLandscape, h, keepAwake, mmss, won, $ } from '../net';
 import { sfx, unlockAudio } from '../sound';
 import { FLAVOR_NAME, ING_NAME, type Ing, type LevelSetting, type RoomView, type Stock } from '../shared/types';
-import { Game, H, loadArt, W, type Input, type Stats } from './game';
+import { drawHandCursor, Game, H, loadArt, W, type Input, type Stats } from './game';
 import { HandTracker, RULE } from './hands';
 
 const params = new URLSearchParams(location.search);
@@ -185,7 +189,7 @@ function showCount(t: string) {
   if (t && t !== '영업 시작!') sfx.tick();
   countText = t;
   const el = $('#count');
-  el.textContent = t;
+  el.innerHTML = t ? `<span class="${t.length > 2 ? 'go' : ''}">${esc(t)}</span>` : '';
   el.hidden = !t;
 }
 
@@ -199,17 +203,42 @@ function banner(text: string) {
   setTimeout(() => (el.hidden = true), 3000);
 }
 
+let hudKey = '';
+let hudSales = -1;
 function drawHud(leftMs: number, sales: number) {
   const lv = game ? game.lv : 1;
   const warn = leftMs <= 30000 && leftMs > 0;
-  hud.innerHTML = `
-    <div class="hud-shop">🐟 ${esc(practice ? '연습' : shop)}</div>
-    <div class="hud-time ${warn ? 'warn' : ''}">${mmss(leftMs)}</div>
-    <div class="hud-sales">${won(sales)}</div>
-    <div class="hud-lv">${lv}단계${conn && conn.status !== 'open' ? ' · <span class="off">연결 끊김, 다시 잇는 중…</span>' : ''}</div>`;
+  const off = !!conn && conn.status !== 'open';
+  if (!hud.firstElementChild) {
+    hud.innerHTML = `<div class="hud-shop"></div><div class="hud-time"></div>
+      <div class="hud-sales"><small>오늘 매출</small><b></b></div><div class="hud-lv"></div>`;
+  }
+  const key = `${practice ? '연습' : shop}|${mmss(leftMs)}|${warn}|${lv}|${off}`;
+  if (key !== hudKey) {
+    hudKey = key;
+    ($('.hud-shop', hud) as HTMLElement).textContent = practice ? '연습 가게' : shop;
+    const t = $('.hud-time', hud);
+    t.textContent = mmss(leftMs);
+    t.classList.toggle('warn', warn);
+    $('.hud-lv', hud).innerHTML = `${lv}단계${off ? ' · <span class="off">연결이 끊겼어요. 다시 잇는 중…</span>' : ''}`;
+  }
+  if (sales !== hudSales) {
+    const b = $('.hud-sales b', hud);
+    b.textContent = won(sales);
+    if (hudSales >= 0 && sales > hudSales) {
+      b.classList.remove('bump');
+      void b.offsetWidth;
+      b.classList.add('bump');
+    }
+    hudSales = sales;
+  }
 }
 
 // ───────────── 화면 전환 ─────────────
+function sheetNote(t: string) {
+  return `<div class="bag-edge" aria-hidden="true"></div><div class="sheet-page"><div class="sheet note"><h2>${esc(t)}</h2></div></div>`;
+}
+
 function show(html: string) {
   stage.hidden = true;
   screen.hidden = false;
@@ -229,50 +258,37 @@ function home() {
 }
 
 function joinForm(err = '') {
-  const savedShop = localStorage.getItem('bp-shop') || '';
-  const savedTeam = Number(localStorage.getItem('bp-team') || 0);
-  const code = params.get('room') || localStorage.getItem('bp-room') || '';
-  show(`
-    <div class="card narrow">
-      <h1>🐟 굽기 탭 참가</h1>
-      <p class="muted">모둠 태블릿 1대로 참가해요. 굽기 담당이 이 탭 앞에 섭니다.</p>
-      ${err ? `<p class="err">${esc(err)}</p>` : ''}
-      <label>방 번호</label>
-      <input id="code" inputmode="numeric" maxlength="4" value="${esc(code)}" class="big-input" placeholder="1234" />
-      <label>모둠 번호</label>
-      <div class="team-grid">${[1, 2, 3, 4, 5, 6, 7, 8]
-        .map((n) => `<button class="team-btn ${n === savedTeam ? 'on' : ''}" data-n="${n}">${n}</button>`)
-        .join('')}</div>
-      <label>가게 이름 (1~8자)</label>
-      <input id="shop" maxlength="8" value="${esc(savedShop)}" class="big-input" placeholder="예: 바삭붕어" />
-      <button id="go" class="btn primary wide">참가하기</button>
-      <a class="link" href="/">처음으로</a>
-    </div>`);
-  let pick = savedTeam;
-  screen.querySelectorAll<HTMLButtonElement>('.team-btn').forEach((b) =>
-    b.addEventListener('click', () => {
-      pick = Number(b.dataset.n);
-      screen.querySelectorAll('.team-btn').forEach((x) => x.classList.toggle('on', x === b));
-    }),
-  );
-  $('#go').addEventListener('click', () => {
-    const c = $<HTMLInputElement>('#code').value.trim();
-    const s = $<HTMLInputElement>('#shop').value.trim();
-    if (!/^\d{4}$/.test(c)) return joinForm('방 번호 4자리를 넣어 주세요');
-    if (!pick) return joinForm('모둠 번호를 골라 주세요');
-    if (!s) return joinForm('가게 이름을 적어 주세요');
-    localStorage.setItem('bp-room', c);
-    localStorage.setItem('bp-team', String(pick));
-    localStorage.setItem('bp-shop', s);
-    unlockAudio();
-    connect(c, pick, s);
+  show('');
+  renderJoin({
+    root: screen,
+    icon: 'tablet',
+    title: '굽기 탭 참가',
+    lead: '모둠 태블릿 1대로 참가해요. 굽기 담당이 이 탭 앞에 서요.',
+    nameLabel: '가게 이름 (1~8자)',
+    namePlaceholder: '예: 바삭붕어',
+    nameMax: 8,
+    code: params.get('room') || localStorage.getItem('bp-room') || '',
+    team: Number(localStorage.getItem('bp-team') || 0),
+    name: localStorage.getItem('bp-shop') || '',
+    err,
+    submit: '가게 열기',
+    onSubmit: ({ code: c, team: pick, name: s }) => {
+      if (!/^\d{4}$/.test(c)) return joinForm('방 번호 4자리를 넣어 주세요');
+      if (!pick) return joinForm('모둠 번호를 골라 주세요');
+      if (!s) return joinForm('가게 이름을 적어 주세요');
+      localStorage.setItem('bp-room', c);
+      localStorage.setItem('bp-team', String(pick));
+      localStorage.setItem('bp-shop', s);
+      unlockAudio();
+      connect(c, pick, s);
+    },
   });
 }
 
 function connect(code: string, t: number, s: string) {
   team = t;
   shop = s;
-  show(`<div class="card narrow"><h2>연결하는 중…</h2></div>`);
+  show(sheetNote('가게에 연결하는 중…'));
   conn?.close();
   conn = new Conn(
     code,
@@ -298,14 +314,17 @@ function connect(code: string, t: number, s: string) {
 // ───────────── 카메라와 손 맞추기 ─────────────
 function cameraStep(next: () => void = afterSetup) {
   show(`
-    <div class="card narrow">
-      <h1>📷 카메라 켜기</h1>
+    <div class="bag-edge" aria-hidden="true"></div>
+    <div class="sheet-page"><div class="sheet receipt receipt-shadow">
+      <h1>${icon('camera', 40)}카메라 켜기</h1>
       <p>손동작으로 붕어빵을 구워요. 카메라 영상은 이 태블릿 안에서만 쓰고 어디에도 보내지 않아요.</p>
-      <p class="muted">전체화면, 가로 고정, 화면 꺼짐 방지도 함께 켜져요.</p>
+      <p class="lead">전체화면, 가로 고정, 화면 꺼짐 방지도 함께 켜져요.</p>
       <p id="camErr" class="err" hidden></p>
-      <button id="cam" class="btn primary wide">카메라 켜기</button>
-      <button id="touchOnly" class="btn wide">터치로만 하기</button>
-    </div>`);
+      <div class="actions">
+        <button id="cam" class="stamp-btn big wide">${icon('camera', 32)}카메라 켜기</button>
+        <button id="touchOnly" class="stamp-btn line wide">${icon('touch', 24)}터치로만 하기</button>
+      </div>
+    </div></div>`);
   $('#cam').addEventListener('click', async () => {
     unlockAudio();
     await fullscreenLandscape();
@@ -352,18 +371,18 @@ function calibrate(next: () => void) {
     <div class="calib">
       <div class="calib-video"></div>
       <div class="calib-text">
-        <h1>✋ 손 맞추기</h1>
+        <h1>손 맞추기</h1>
         <p>카메라에서 한 걸음 떨어져 서서, <b>손바닥을 펴서</b> 화면 가운데 손 모양 자리에 <b>2초</b> 보여 주세요.</p>
-        <div class="bar"><div id="calibBar"></div></div>
-        <p id="calibMsg" class="muted">손을 찾는 중…</p>
-        <button id="skip" class="btn">건너뛰기</button>
+        <div class="meter"><div id="calibBar"></div></div>
+        <p id="calibMsg" class="lead" style="font-family:var(--f-mark)">손을 찾는 중…</p>
+        <button id="skip" class="stamp-btn line sm">건너뛰기</button>
       </div>
     </div>`);
   const holder = screen.querySelector('.calib-video')!;
   const v = tracker.video;
   v.classList.add('mirror');
   holder.appendChild(v);
-  holder.appendChild(h('<div class="palm-guide">✋</div>'));
+  holder.appendChild(h(`<div class="palm-guide">${icon('hand', 180)}</div>`));
   let since = 0;
   let done = false;
   const finish = () => {
@@ -409,7 +428,7 @@ function afterSetup() {
   setupDone = true;
   if (practice) return practiceGo();
   if (room) onState(room);
-  else show(`<div class="card narrow"><h2>방 정보를 기다리는 중…</h2></div>`);
+  else show(sheetNote('방 정보를 기다리는 중…'));
 }
 
 // ───────────── 방 상태에 따라 ─────────────
@@ -457,7 +476,7 @@ function waitScreen(text: string) {
     game = new Game({ level: room?.settings.level ?? 1, learn: false });
   }
   overlay.hidden = false;
-  overlay.innerHTML = `<div class="ov-card"><h2>${esc(shop)} 준비 완료!</h2><p>${esc(text)}</p><p class="muted">손을 움직여 손 아이콘을 따라 해 보세요.</p></div>`;
+  overlay.innerHTML = `<div class="ov note"><h2>${esc(shop)} 개점 준비 끝!</h2><p class="big">${esc(text)}</p><p>손을 움직여 동그란 손 표시가 따라오는지 봐요.</p></div>`;
   drawHud(0, 0);
 }
 
@@ -466,11 +485,11 @@ function collectOverlay(r: RoomView) {
   const left = r.phaseEnd - serverNow();
   overlay.hidden = false;
   overlay.innerHTML = `
-    <div class="ov-card">
-      <h2>📚 재료 모으기 중 <span class="muted">${mmss(left)}</span></h2>
+    <div class="ov note">
+      <h2>재료 모으는 중 <span class="num">${mmss(left)}</span></h2>
       <p>모둠원들이 각자 기기로 문제를 풀어 재료를 모으고 있어요.<br>첫 굽기 담당도 자기 기기로 함께 풀어요!</p>
-      <div class="stock-row">${(['batter', 'redbean', 'cream', 'cheese'] as Ing[])
-        .map((k) => `<div class="stock-chip"><img src="/art/${k}.png" alt=""><b>${st[k]}</b><span>${ING_NAME[k]}</span></div>`)
+      <div class="ov-stock">${(['batter', 'redbean', 'cream', 'cheese'] as Ing[])
+        .map((k) => `<div><img src="/art/${k}.png" alt=""><b>${st[k]}</b><span>${ING_NAME[k]}</span></div>`)
         .join('')}</div>
     </div>`;
   clearTimeout(collectTimer);
@@ -520,7 +539,8 @@ function sendLive(s: Stats) {
 function resendLive() {
   const s = latestStats;
   if (!s || !conn) return;
-  const msg = { t: 'live' as const, round: curRound, sales: s.sales, sold: s.sold, burnt: s.burnt, happy: s.happy };
+  const code = { redbean: 'r', cream: 'c', cheese: 'z' } as const;
+  const msg = { t: 'live' as const, round: curRound, sales: s.sales, sold: s.sold, burnt: s.burnt, happy: s.happy, recent: s.recent.map((f) => code[f]).join('') };
   const key = JSON.stringify(msg);
   if (key === lastLive) return;
   if (conn.send(msg)) lastLive = key;
@@ -544,31 +564,36 @@ function resultOverlay(s: Stats, isPractice: boolean, best = 0) {
   const top = (Object.entries(s.byFlavor) as [keyof typeof FLAVOR_NAME, number][]).sort((a, b) => b[1] - a[1])[0];
   overlay.hidden = false;
   overlay.innerHTML = `
-    <div class="ov-card result">
-      <h2>🏁 마감! ${esc(isPractice ? '연습 결과' : shop)}</h2>
-      <div class="result-grid">
-        <div><span>매출</span><b>${won(s.sales)}</b></div>
-        <div><span>판 개수</span><b>${s.sold}개</b></div>
-        <div><span>탄 개수</span><b>${s.burnt}개</b></div>
-        <div><span>가장 많이 판 맛</span><b>${top && top[1] ? FLAVOR_NAME[top[0]] : '-'}</b></div>
+    <div class="ov receipt-shadow"><div class="receipt">
+      <h2>마감! ${esc(isPractice ? '연습 영수증' : `${shop} 영수증`)}</h2>
+      <div class="result-lines">
+        <div class="rline"><span>판 개수</span><b class="num">${s.sold}개</b></div>
+        <div class="rline"><span>탄 개수</span><b class="num">${s.burnt}개</b></div>
+        <div class="rline"><span>많이 판 맛</span><b>${top && top[1] ? FLAVOR_NAME[top[0]] : '-'}</b></div>
+        <hr class="dash">
+        <div class="rline"><span>합계</span><b class="result-total">${won(s.sales)}</b></div>
       </div>
-      ${isPractice ? `<p>내 최고 매출: <b>${won(best)}</b></p><button id="again" class="btn primary">한 번 더</button> <a class="btn" href="/">처음으로</a>` : '<p class="big">TV에서 순위를 확인해요!</p>'}
-    </div>`;
+      ${
+        isPractice
+          ? `<p>내 최고 매출 <b class="num">${won(best)}</b></p><div class="ov-actions"><button id="again" class="stamp-btn">${icon('again', 24)}한 번 더</button><a class="stamp-btn line" href="/">${icon('home', 24)}처음으로</a></div>`
+          : '<p class="big">TV에서 순위를 확인해요!</p>'
+      }
+    </div></div>`;
   if (isPractice) $('#again').addEventListener('click', () => practiceGo());
 }
 
 // ───────────── TV 없이 연습 ─────────────
 function practiceSetup() {
   show(`
-    <div class="card narrow">
-      <h1>🐟 TV 없이 연습</h1>
-      <p class="muted">서버 없이 이 태블릿 한 대로 2분 동안 연습해요.</p>
-      <label>난이도</label>
-      <div class="choice-row">${[1, 2, 3]
-        .map((n) => `<button class="btn lv" data-lv="${n}">${n}단계</button>`)
-        .join('')}<button class="btn lv" data-lv="auto">점점 어렵게</button></div>
-      <a class="link" href="/">처음으로</a>
-    </div>`);
+    <div class="bag-edge" aria-hidden="true"></div>
+    <div class="sheet-page"><div class="sheet receipt receipt-shadow">
+      <h1>${icon('play', 40)}TV 없이 연습</h1>
+      <p class="lead">서버 없이 이 태블릿 한 대로 2분 동안 연습해요. 난이도를 골라요.</p>
+      <div class="actions">${[1, 2, 3]
+        .map((n) => `<button class="stamp-btn line wide lv" data-lv="${n}">${n}단계 · ${['틀 2칸, 팥만', '틀 4칸, 팥·슈크림', '틀 6칸, 피자 치즈까지'][n - 1]}</button>`)
+        .join('')}<button class="stamp-btn wide lv" data-lv="auto">점점 어렵게 (1분마다)</button></div>
+      <a class="back" href="/">${icon('home', 22)}처음으로</a>
+    </div></div>`);
   screen.querySelectorAll<HTMLButtonElement>('.lv').forEach((b) =>
     b.addEventListener('click', () => {
       const v = b.dataset.lv!;
@@ -631,36 +656,23 @@ function testFrame(now: number) {
     sfx.flip();
   }
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,243,222,0.6)';
+  ctx.fillStyle = 'rgba(193,139,85,0.9)';
   ctx.fillRect(0, 0, W, H);
-  if (s.present) {
-    ctx.beginPath();
-    ctx.arc(s.x * W, s.y * H, 34, 0, Math.PI * 2);
-    ctx.fillStyle = s.pinch ? '#ff922b' : '#fff';
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#e8590c';
-    ctx.stroke();
-    ctx.font = '36px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(s.pinch ? '✊' : '✋', s.x * W, s.y * H);
-  }
+  if (s.present) drawHandCursor(ctx, s.x * W, s.y * H, s.pinch);
   overlay.innerHTML = `
-    <div class="ov-card test">
-      <h2>🧪 손동작 시험</h2>
+    <div class="ov test receipt"><h2>손동작 시험</h2>
       <p>집기(엄지·검지 붙이기)와 뒤집기(손바닥↔손등)를 10번씩 해 보고, 센 횟수와 비교해 보세요.</p>
-      <div class="result-grid">
-        <div><span>집기 횟수</span><b>${test.pinch}</b></div>
-        <div><span>뒤집기 횟수</span><b>${test.flip}</b></div>
-        <div><span>초당 인식</span><b>${s.fps}회</b></div>
-        <div><span>한 번 인식 시간</span><b>${s.latency.toFixed(0)}ms</b></div>
-        <div><span>손 크기</span><b>${(s.handSize * 100).toFixed(0)}%</b></div>
-        <div><span>손바닥 방향</span><b>${s.palm > RULE.palmStrong ? '손바닥' : s.palm < -RULE.palmStrong ? '손등' : '옆'}</b></div>
+      <div class="result-lines" style="max-width:none">
+        <div class="rline"><span>집기 횟수</span><b class="num">${test.pinch}</b></div>
+        <div class="rline"><span>뒤집기 횟수</span><b class="num">${test.flip}</b></div>
+        <div class="rline"><span>초당 인식</span><b class="num">${s.fps}회</b></div>
+        <div class="rline"><span>한 번 인식 시간</span><b class="num">${s.latency.toFixed(0)}ms</b></div>
+        <div class="rline"><span>손 크기</span><b class="num">${(s.handSize * 100).toFixed(0)}%</b></div>
+        <div class="rline"><span>손바닥 방향</span><b>${s.palm > RULE.palmStrong ? '손바닥' : s.palm < -RULE.palmStrong ? '손등' : '옆'}</b></div>
       </div>
-      <p class="muted">${s.hint === 'show' ? '손을 보여 주세요' : s.hint === 'closer' ? '조금 앞으로' : s.hint === 'farther' ? '조금 뒤로' : '좋아요'}</p>
-      <button class="btn" onclick="location.reload()">처음부터</button> <a class="btn" href="/">처음으로</a>
+      <p class="mute">${s.hint === 'show' ? '손을 보여 주세요' : s.hint === 'closer' ? '조금 앞으로' : s.hint === 'farther' ? '조금 뒤로' : '좋아요'}</p>
+      <div class="ov-actions" style="justify-content:flex-start"><button class="stamp-btn sm" onclick="location.reload()">처음부터</button><a class="stamp-btn line sm" href="/">처음으로</a></div>
     </div>`;
 }
 
-void artReady.then(home);
+void Promise.all([artReady, fontsReady()]).then(home);
