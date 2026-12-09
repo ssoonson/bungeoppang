@@ -12,6 +12,8 @@ export interface Settings {
   level: LevelSetting;
   swap: 0 | 60 | 30; // 교대 알림 간격(초), 0 = 끄기
   collectMin: 1 | 2 | 3; // 학습용: 재료 모으기 시간(분)
+  askGuests: 0 | 1 | 2; // 문제 손님: 끄기 / 보통(3명 중 1명) / 자주(2명 중 1명)
+  vip: 0 | 60 | 30; // 특별 손님 간격(초), 0 = 끄기
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -20,6 +22,8 @@ export const DEFAULT_SETTINGS: Settings = {
   level: 'auto',
   swap: 60,
   collectMin: 2,
+  askGuests: 1,
+  vip: 60,
 };
 
 export type Stock = Record<Ing, number>;
@@ -39,6 +43,32 @@ export const FLAVOR_NAME: Record<Flavor, string> = {
 /** 정답 1개당 받는 재료 묶음 크기 */
 export const BUNDLE: Record<Ing, number> = { batter: 4, redbean: 3, cream: 3, cheese: 2 };
 export const PRICE: Record<Flavor, number> = { redbean: 1000, cream: 1200, cheese: 1500 };
+
+/** 재료가 이만큼 이하면 '재료 바닥': 맞히면 두 배 */
+export const LOW_STOCK = 2;
+export const ASK_TIP = 300;
+export const VIP_SECONDS = 20;
+export const ITEM_SLOTS = 3;
+
+export type ItemKind = 'flipper' | 'ice' | 'candy' | 'golden' | 'bigbatter';
+export const ITEM_NAME: Record<ItemKind, string> = {
+  flipper: '자동 뒤집개',
+  ice: '얼음 시계',
+  candy: '사탕',
+  golden: '황금 반죽',
+  bigbatter: '큰 반죽통',
+};
+export const ITEM_HOW: Record<ItemKind, string> = {
+  flipper: '틀 위에 놓으면 완성까지 알아서 뒤집어요',
+  ice: '틀 쪽에 놓으면 10초 동안 안 타요',
+  candy: '손님에게 주면 기다림 막대가 가득 차요',
+  golden: '빈 틀에 부으면 그 붕어빵 값이 두 배',
+  bigbatter: '반죽 +6, 바로 창고로',
+};
+export interface Item {
+  uid: string;
+  kind: ItemKind;
+}
 
 /** 난이도 설정에서 쓸 수 있는 재료 (점점 어렵게는 3단계까지 모두) */
 export function ingsFor(level: LevelSetting): Ing[] {
@@ -83,7 +113,32 @@ export interface RoomView {
   /** 굽기 탭이 보낸 '재료 쓰기' 중 서버가 처리한 마지막 번호 */
   useSeq: Record<number, number>;
   questionSet: { name: string; count: number; hard: number } | null;
+  /** 모둠별 아이템 칸(최대 3개) */
+  items: Record<number, Item[]>;
+  /** TV에 잠깐 띄울 최근 아이템 획득 */
+  itemFlash: Record<number, { kind: ItemKind; at: number }>;
   now: number;
+}
+
+/** 손님 문제(문제 손님·왕관 손님) — 재료 담당 기기로 내려보냄 */
+export interface AskOut {
+  id: string;
+  kind: 'q' | 'vip';
+  q: QuestionOut;
+  until: number; // 왕관 손님은 떠나는 시각, 문제 손님은 0
+  tried: boolean; // 내가 이미 풀었는지(왕관 손님은 한 사람당 한 번)
+}
+
+/** 마감 후 복습: 문제별 기록(모둠 단위) */
+export interface ReportRow {
+  qid: string;
+  text: string;
+  answer: string;
+  explain: string;
+  team: number;
+  n: number;
+  ok: number;
+  wrong: Record<string, number>;
 }
 
 /** 기기로 내려보내는 문제(정답 없음) */
@@ -120,10 +175,16 @@ export type ClientMsg =
   // 굽기 탭
   | { t: 'live'; round: number; sales: number; sold: number; burnt: number; happy: number; recent?: string }
   | { t: 'use'; ing: Ing; seq: number }
+  | { t: 'ask'; id: string; kind: 'q' | 'vip' }
+  | { t: 'askCancel'; id: string }
+  | { t: 'useItem'; uid: string }
   // 재료 담당
   | { t: 'next' }
   | { t: 'skip'; qid: string }
-  | { t: 'answer'; qid: string; value: number | string; ing: Ing };
+  | { t: 'answer'; qid: string; value: number | string; ing: Ing }
+  | { t: 'askAnswer'; id: string; value: number | string }
+  // TV
+  | { t: 'report' };
 
 export type ServerMsg =
   | { t: 'state'; room: RoomView }
@@ -142,7 +203,15 @@ export type ServerMsg =
       streak: number;
       answer: string;
       explain: string;
+      rush?: boolean; // 재료 바닥이라 두 배
     }
   | { t: 'lock'; until: number }
   | { t: 'me'; solved: number; correct: number; wrong: { text: string; answer: string; explain: string }[] }
-  | { t: 'useFail'; ing: Ing; seq: number };
+  | { t: 'useFail'; ing: Ing; seq: number }
+  // 굽기 탭: 손님 문제가 끝남(ok=맞힘, 아니면 틀림·아무도 없음·시간 끝)
+  | { t: 'askDone'; id: string; ok: boolean; by?: string; item?: ItemKind; overflow?: boolean; reason?: string }
+  // 재료 담당: 우리 모둠의 열린 손님 문제 목록, 내 손님 문제 채점
+  | { t: 'asks'; list: AskOut[] }
+  | { t: 'askResult'; id: string; ok: boolean; answer: string; explain: string; closed: boolean; next: boolean; item?: ItemKind }
+  // TV: 마감 후 복습 자료
+  | { t: 'report'; round: number; rows: ReportRow[] };

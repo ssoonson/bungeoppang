@@ -2,6 +2,13 @@ import { DurableObject } from 'cloudflare:workers';
 import {
   BUNDLE,
   DEFAULT_SETTINGS,
+  ITEM_SLOTS,
+  LOW_STOCK,
+  VIP_SECONDS,
+  type AskOut,
+  type Item,
+  type ItemKind,
+  type ReportRow,
   EMPTY_LIVE,
   EMPTY_STOCK,
   ingsFor,
@@ -135,7 +142,23 @@ interface State {
   stock: Record<number, Stock>;
   useSeq: Record<number, number>;
   questionSet: { name: string; count: number; hard: number } | null;
+  items?: Record<number, Item[]>;
+  itemFlash?: Record<number, { kind: ItemKind; at: number }>;
+  asks?: Record<number, AskRec[]>;
 }
+
+/** 열린 손님 문제 */
+interface AskRec {
+  id: string;
+  kind: 'q' | 'vip';
+  qid: string;
+  order: number[];
+  tries: number;
+  tried: string[]; // 왕관 손님: 이미 푼 기기
+  until: number;
+}
+
+const ITEM_KINDS: ItemKind[] = ['flipper', 'ice', 'candy', 'golden', 'bigbatter'];
 
 interface Attach {
   role: 'tv' | 'tab' | 'member';
@@ -234,7 +257,7 @@ export class Room extends DurableObject<Env> {
     return {
       code: s.code,
       phase: s.phase,
-      settings: s.settings,
+      settings: { ...DEFAULT_SETTINGS, ...s.settings },
       round: s.round,
       phaseStart: s.phaseStart,
       phaseEnd: s.phaseEnd,
@@ -244,6 +267,8 @@ export class Room extends DurableObject<Env> {
       stock: s.stock,
       useSeq: s.useSeq || {},
       questionSet: s.questionSet,
+      items: s.items || {},
+      itemFlash: s.itemFlash || {},
       now: Date.now(),
     };
   }
@@ -333,6 +358,9 @@ export class Room extends DurableObject<Env> {
     s.live = {};
     s.stock = {};
     s.useSeq = {};
+    s.items = {};
+    s.itemFlash = {};
+    s.asks = {};
     for (const k of Object.keys(s.teams)) {
       s.live[+k] = { ...EMPTY_LIVE };
       s.stock[+k] = { ...EMPTY_STOCK };
@@ -365,6 +393,11 @@ export class Room extends DurableObject<Env> {
   pushNoQuestionIfEnded() {
     const s = this.s!;
     if (s.phase !== 'ended') return;
+    // 남은 손님 문제는 모두 닫힘
+    for (const team of Object.keys(s.asks || {})) {
+      s.asks![+team] = [];
+      this.pushAsks(+team);
+    }
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() as Attach | null;
       if (a?.role === 'member' && a.device) {
@@ -479,25 +512,24 @@ export class Room extends DurableObject<Env> {
     const quick = q.type === 'choice' && now - m.cur.at < 1000;
 
     // 통계(문제별 푸는 횟수, 정답, 고른 오답)
-    const key = `${s.round}|${m.team}|${q.id}`;
-    const st = (this.stats[key] ||= { n: 0, ok: 0, wrong: {} });
-    st.n++;
-    if (ok) st.ok++;
-    else if (picked) st.wrong[picked] = (st.wrong[picked] || 0) + 1;
+    this.record(m.team, q.id, ok, picked);
 
     const live = (s.live[m.team] ||= { ...EMPTY_LIVE });
     live.answered++;
     m.solved++;
     let add = 0;
     let bonus = 0;
+    let rush = false;
     if (ok) {
       m.correct++;
       live.correct++;
       m.streak++;
       m.fastWrong = 0;
-      add = BUNDLE[ing];
-      if (m.streak % 3 === 0) bonus = BUNDLE[ing];
       const stock = (s.stock[m.team] ||= { ...EMPTY_STOCK });
+      // 영업 중 재료 바닥(2개 이하)이면 급구 보너스로 두 배
+      rush = s.phase === 'business' && stock[ing] <= LOW_STOCK;
+      add = BUNDLE[ing] * (rush ? 2 : 1);
+      if (m.streak % 3 === 0) bonus = BUNDLE[ing];
       stock[ing] = Math.min(999, stock[ing] + add + bonus);
     } else {
       m.streak = 0;
@@ -522,10 +554,188 @@ export class Room extends DurableObject<Env> {
       streak: m.streak,
       answer: answerText(q),
       explain: q.explain,
+      rush,
     });
     if (m.lockUntil > now) this.send(ws, { t: 'lock', until: m.lockUntil });
     await this.ctx.storage.put('stats', this.stats);
     await this.commit();
+  }
+
+  grade(q: Question, order: number[], value: number | string) {
+    if (q.type === 'choice') {
+      const orig = order[Number(value)];
+      return { ok: orig === q.answer, picked: q.choices[orig] ?? '' };
+    }
+    const v = normalizeAnswer(String(value).slice(0, 80));
+    return {
+      ok: v.length > 0 && (q.answer as string[]).some((a) => normalizeAnswer(a) === v),
+      picked: String(value).slice(0, 30).trim(),
+    };
+  }
+
+  record(team: number, qid: string, ok: boolean, picked: string) {
+    const key = `${this.s!.round}|${team}|${qid}`;
+    const st = (this.stats[key] ||= { n: 0, ok: 0, wrong: {} });
+    st.n++;
+    if (ok) st.ok++;
+    else if (picked) st.wrong[picked] = (st.wrong[picked] || 0) + 1;
+  }
+
+  // ── 손님 문제(문제 손님·왕관 손님) ──
+  pickAskQuestion(kind: 'q' | 'vip', not = ''): Question | null {
+    const qs = this.questions.filter((q) => q.id !== not);
+    if (!qs.length) return this.questions[0] ?? null;
+    const pools =
+      kind === 'vip'
+        ? [qs.filter((q) => q.hard && q.type === 'short'), qs.filter((q) => q.hard), qs.filter((q) => q.type === 'short'), qs]
+        : [qs.filter((q) => !q.hard), qs];
+    const pool = pools.find((p) => p.length)!;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  sockets(role: string, team: number) {
+    return this.ctx.getWebSockets().filter((w) => {
+      const a = w.deserializeAttachment() as Attach | null;
+      return a?.role === role && a.team === team;
+    });
+  }
+
+  askOut(r: AskRec, device: string): AskOut | null {
+    const q = this.qmap.get(r.qid);
+    if (!q) return null;
+    return {
+      id: r.id,
+      kind: r.kind,
+      q: { id: q.id, type: q.type, text: q.text, choices: q.type === 'choice' ? r.order.map((i) => q.choices[i]) : undefined },
+      until: r.until,
+      tried: r.tried.includes(device),
+    };
+  }
+
+  pushAsks(team: number, only?: WebSocket) {
+    const list = this.s!.asks?.[team] || [];
+    for (const w of only ? [only] : this.sockets('member', team)) {
+      const a = w.deserializeAttachment() as Attach;
+      this.send(w, { t: 'asks', list: list.map((r) => this.askOut(r, a.device || '')).filter((x): x is AskOut => !!x) });
+    }
+  }
+
+  closeAsk(team: number, id: string, done: Omit<Extract<ServerMsg, { t: 'askDone' }>, 't' | 'id'>) {
+    const s = this.s!;
+    s.asks ||= {};
+    s.asks[team] = (s.asks[team] || []).filter((r) => r.id !== id);
+    for (const w of this.sockets('tab', team)) this.send(w, { t: 'askDone', id, ...done });
+    this.pushAsks(team);
+  }
+
+  /** 아이템 상자 열기: 큰 반죽통은 바로 창고로, 칸이 가득 차면 반죽 +3 */
+  awardItem(team: number): { item: ItemKind; overflow: boolean } {
+    const s = this.s!;
+    const item = ITEM_KINDS[Math.floor(Math.random() * ITEM_KINDS.length)];
+    const stock = (s.stock[team] ||= { ...EMPTY_STOCK });
+    s.items ||= {};
+    s.itemFlash ||= {};
+    const list = (s.items[team] ||= []);
+    let overflow = false;
+    if (item === 'bigbatter') stock.batter = Math.min(999, stock.batter + 6);
+    else if (list.length >= ITEM_SLOTS) {
+      overflow = true;
+      stock.batter = Math.min(999, stock.batter + 3);
+    } else list.push({ uid: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind: item });
+    s.itemFlash[team] = { kind: item, at: Date.now() };
+    return { item, overflow };
+  }
+
+  async openAsk(ws: WebSocket, team: number, id: string, kind: 'q' | 'vip') {
+    const s = this.s!;
+    id = String(id || '').slice(0, 40);
+    if (!id || (kind !== 'q' && kind !== 'vip')) return;
+    const fail = (reason: string) => this.send(ws, { t: 'askDone', id, ok: false, reason });
+    if (!this.quizOpen() || s.phase !== 'business') return fail('closed');
+    const online = this.sockets('member', team).length;
+    if (!online) return fail('nobody');
+    s.asks ||= {};
+    const list = (s.asks[team] ||= []);
+    if (list.some((r) => r.id === id)) return;
+    if (list.length >= 4) return fail('busy');
+    const q = this.pickAskQuestion(kind);
+    if (!q) return fail('empty');
+    list.push({
+      id,
+      kind,
+      qid: q.id,
+      order: q.type === 'choice' ? shuffle([0, 1, 2, 3], Math.random() * 1e9) : [],
+      tries: 0,
+      tried: [],
+      until: kind === 'vip' ? Date.now() + VIP_SECONDS * 1000 : 0,
+    });
+    this.pushAsks(team);
+    await this.save();
+  }
+
+  async askAnswer(ws: WebSocket, device: string, id: string, value: number | string) {
+    const s = this.s!;
+    const m = s.members[device];
+    if (!m) return;
+    const r = (s.asks?.[m.team] || []).find((x) => x.id === id);
+    if (!r) return this.pushAsks(m.team, ws);
+    const now = Date.now();
+    if (r.kind === 'vip' && now > r.until + 1500) {
+      this.closeAsk(m.team, r.id, { ok: false, reason: 'timeout' });
+      return this.commit();
+    }
+    if (r.tried.includes(device)) return;
+    const q = this.qmap.get(r.qid);
+    if (!q) return;
+    const { ok, picked } = this.grade(q, r.order, value);
+    this.record(m.team, q.id, ok, picked);
+    const live = (s.live[m.team] ||= { ...EMPTY_LIVE });
+    live.answered++;
+    m.solved++;
+    if (ok) {
+      live.correct++;
+      m.correct++;
+      const award = r.kind === 'vip' ? this.awardItem(m.team) : null;
+      this.send(ws, { t: 'askResult', id, ok, answer: answerText(q), explain: q.explain, closed: true, next: false, item: award?.item });
+      this.closeAsk(m.team, r.id, { ok: true, by: m.nick, item: award?.item, overflow: award?.overflow });
+    } else {
+      m.wrong.push(q.id);
+      if (r.kind === 'q') {
+        r.tries++;
+        if (r.tries >= 2) {
+          this.send(ws, { t: 'askResult', id, ok, answer: answerText(q), explain: q.explain, closed: true, next: false });
+          this.closeAsk(m.team, r.id, { ok: false, reason: 'wrong' });
+        } else {
+          // 다른 문제로 한 번 더
+          const nq = this.pickAskQuestion('q', q.id);
+          if (nq) {
+            r.qid = nq.id;
+            r.order = nq.type === 'choice' ? shuffle([0, 1, 2, 3], Math.random() * 1e9) : [];
+          }
+          this.send(ws, { t: 'askResult', id, ok, answer: answerText(q), explain: q.explain, closed: false, next: true });
+          this.pushAsks(m.team);
+        }
+      } else {
+        r.tried.push(device);
+        this.send(ws, { t: 'askResult', id, ok, answer: answerText(q), explain: q.explain, closed: false, next: false });
+        this.pushAsks(m.team);
+      }
+    }
+    await this.ctx.storage.put('stats', this.stats);
+    await this.commit();
+  }
+
+  report(): ReportRow[] {
+    const s = this.s!;
+    const rows: ReportRow[] = [];
+    for (const [key, st] of Object.entries(this.stats)) {
+      const [round, team, qid] = key.split('|');
+      if (Number(round) !== s.round) continue;
+      const q = this.qmap.get(qid);
+      if (!q) continue;
+      rows.push({ qid, text: q.text, answer: answerText(q), explain: q.explain, team: Number(team), n: st.n, ok: st.ok, wrong: st.wrong });
+    }
+    return rows;
   }
 
   // ── 메시지 받기 ──
@@ -569,6 +779,7 @@ export class Room extends DurableObject<Env> {
         if (msg.t === 'again') s.round++;
         return this.startRound();
       }
+      if (msg.t === 'report') return this.send(ws, { t: 'report', round: s.round, rows: this.report() });
       if (msg.t === 'lobby') {
         s.phase = 'lobby';
         s.phaseEnd = 0;
@@ -606,6 +817,26 @@ export class Room extends DurableObject<Env> {
         stock[msg.ing]--;
         return this.commit();
       }
+      if (msg.t === 'ask') return this.openAsk(ws, a.team, msg.id, msg.kind);
+      if (msg.t === 'askCancel') {
+        const has = (s.asks?.[a.team] || []).some((r) => r.id === msg.id);
+        if (has) {
+          s.asks![a.team] = s.asks![a.team].filter((r) => r.id !== msg.id);
+          this.pushAsks(a.team);
+          return this.save();
+        }
+        return;
+      }
+      if (msg.t === 'useItem') {
+        const list = s.items?.[a.team];
+        if (!list) return;
+        const i = list.findIndex((it) => it.uid === msg.uid);
+        if (i >= 0) {
+          list.splice(i, 1);
+          return this.commit();
+        }
+        return;
+      }
       return;
     }
 
@@ -621,6 +852,7 @@ export class Room extends DurableObject<Env> {
         return this.save();
       }
       if (msg.t === 'answer') return this.answer(ws, a.device, msg);
+      if (msg.t === 'askAnswer') return this.askAnswer(ws, a.device, String(msg.id), msg.value);
     }
   }
 
@@ -688,6 +920,7 @@ export class Room extends DurableObject<Env> {
     this.closeOthers('member', device, ws);
     ws.serializeAttachment({ role: 'member', team, device } satisfies Attach);
     this.send(ws, { t: 'welcome', role: 'member', team });
+    this.pushAsks(team, ws);
     await this.commit();
     this.serve(ws, device);
   }
@@ -733,6 +966,8 @@ function cleanSettings(x: Partial<Settings>): Settings {
     level: pick(x?.level, [1, 2, 3, 'auto'] as const, DEFAULT_SETTINGS.level),
     swap: pick(x?.swap, [0, 60, 30] as const, DEFAULT_SETTINGS.swap),
     collectMin: pick(x?.collectMin, [1, 2, 3] as const, DEFAULT_SETTINGS.collectMin),
+    askGuests: pick(x?.askGuests, [0, 1, 2] as const, DEFAULT_SETTINGS.askGuests),
+    vip: pick(x?.vip, [0, 60, 30] as const, DEFAULT_SETTINGS.vip),
   };
 }
 

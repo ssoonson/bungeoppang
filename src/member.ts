@@ -4,7 +4,19 @@ import { icon } from './icons';
 import { joinForm as renderJoin } from './joinform';
 import { Conn, deviceId, esc, keepAwake, mmss, $ } from './net';
 import { sfx, unlockAudio } from './sound';
-import { BUNDLE, ING_NAME, ingsFor, type Ing, type QuestionOut, type RoomView, type ServerMsg } from './shared/types';
+import {
+  ASK_TIP,
+  BUNDLE,
+  ING_NAME,
+  ITEM_NAME,
+  LOW_STOCK,
+  ingsFor,
+  type AskOut,
+  type Ing,
+  type QuestionOut,
+  type RoomView,
+  type ServerMsg,
+} from './shared/types';
 
 const app = $('#app');
 const params = new URLSearchParams(location.search);
@@ -22,6 +34,11 @@ let lastRound = 0;
 let lastResult: Extract<ServerMsg, { t: 'result' }> | null = null;
 let me: Extract<ServerMsg, { t: 'me' }> | null = null;
 let streak = 0;
+// 손님 문제(문제 손님·왕관 손님)
+let asks: AskOut[] = [];
+let askView: string | null = null;
+let askRes: Extract<ServerMsg, { t: 'askResult' }> | null = null;
+let askNote = '';
 let qNo = 0;
 
 function joinForm(err = '') {
@@ -113,6 +130,36 @@ function onMsg(m: ServerMsg) {
         render();
       }
       return;
+    case 'asks': {
+      const before = new Set(asks.map((a) => a.id));
+      asks = m.list;
+      if (asks.some((a) => !before.has(a.id) && !a.tried) && view !== 'end') sfx.swap();
+      if (askView && !asks.some((a) => a.id === askView) && !askRes) {
+        askView = null;
+        askNote = '다른 친구가 먼저 맞혔거나 손님이 떠났어요';
+        setTimeout(() => {
+          askNote = '';
+          render();
+        }, 1800);
+        render();
+      } else if (askView && !askRes) render();
+      renderBanner();
+      return;
+    }
+    case 'askResult':
+      askRes = m;
+      if (m.ok) {
+        sfx.correct();
+        setTimeout(() => {
+          if (askRes === m) {
+            askRes = null;
+            askView = null;
+            render();
+          }
+        }, 2200);
+      } else sfx.wrong();
+      render();
+      return;
     case 'lock':
       lockUntil = m.until;
       return;
@@ -146,8 +193,9 @@ function renderTop() {
     <div class="bins" role="group" aria-label="받을 재료">${(['batter', 'redbean', 'cream', 'cheese'] as Ing[])
       .map((k) => {
         const ok = allowed().includes(k);
-        return `<button class="bin" data-ing="${k}" aria-pressed="${ing === k}" ${ok ? '' : 'disabled'}>
-          <span class="plus num">+${BUNDLE[k]}</span><img src="/art/${k}.png" alt=""><span class="nm">${ING_NAME[k]}</span><span class="cnt">창고 <b class="num">${st[k]}</b></span></button>`;
+        const low = ok && room!.phase === 'business' && room!.settings.mode === 'learn' && st[k] <= LOW_STOCK;
+        return `<button class="bin ${low ? 'low' : ''}" data-ing="${k}" aria-pressed="${ing === k}" ${ok ? '' : 'disabled'}>
+          ${low ? `<span class="rush">급구 2배</span>` : ''}<span class="plus num">+${BUNDLE[k] * (low ? 2 : 1)}</span><img src="/art/${k}.png" alt=""><span class="nm">${ING_NAME[k]}</span><span class="cnt">창고 <b class="num">${st[k]}</b></span></button>`;
       })
       .join('')}</div>
     <div class="coupon"><span>연속 정답 쿠폰</span><span class="holes">${[0, 1, 2]
@@ -176,14 +224,128 @@ function renderTop() {
   }
 }
 setInterval(() => {
-  if (view !== 'join') renderTop();
+  if (view !== 'join') {
+    renderTop();
+    renderBanner();
+  }
 }, 1000);
+
+/** 위에서 내려오는 '손님 문제!' 띠 */
+function renderBanner() {
+  let el = document.getElementById('askBanner');
+  const now = conn?.now() ?? Date.now();
+  const open = view === 'join' || view === 'end' ? [] : asks.filter((a) => !a.tried && a.id !== askView && (a.kind === 'q' || a.until > now));
+  if (!open.length) {
+    el?.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'askBanner';
+    el.className = 'ask-banner';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = open
+    .map(
+      (a) => `<button class="ask-pill ${a.kind}" data-id="${esc(a.id)}">${
+        a.kind === 'vip'
+          ? `<img src="/art/vip.png" alt=""><span><b>왕관 손님 문제!</b><small>맞히면 아이템 상자 · <span class="num">${Math.max(0, Math.ceil((a.until - now) / 1000))}</span>초</small></span>`
+          : `<img src="/art/guest2.png" alt=""><span><b>손님 문제!</b><small>맞히면 주문 공개 + 팁 ${ASK_TIP}원</small></span>`
+      }<span class="go">풀기</span></button>`,
+    )
+    .join('');
+  el.querySelectorAll<HTMLButtonElement>('.ask-pill').forEach((b) =>
+    b.addEventListener('click', () => {
+      askView = b.dataset.id!;
+      askRes = null;
+      render();
+      renderBanner();
+    }),
+  );
+}
+
+/** 손님 문제 화면 */
+function askBody(): string {
+  const card = (inner: string, cls = '') => `<div class="receipt-shadow"><div class="receipt ${cls}">${inner}</div></div>`;
+  if (askNote) return `<div class="note wait-card"><h2>${esc(askNote)}</h2><p>하던 문제로 돌아가요.</p></div>`;
+  if (askRes) {
+    const r = askRes;
+    if (r.ok)
+      return card(
+        `<div class="stamp-mark slam">참 잘<br>했어요</div>
+        <div class="gain">${r.item ? `<img src="/art/item-${r.item}.png" alt=""> ${ITEM_NAME[r.item]}` : `손님이 주문을 알려 줬어요!`}</div>
+        <div class="bonus">${r.item ? '왕관 손님이 아이템 상자를 줬어요' : `팁 +${ASK_TIP}원`}</div>`,
+        'result',
+      );
+    return card(
+      `<h3>아쉬워요! 정답은</h3><p><span class="ans">${esc(r.answer)}</span></p>
+      ${r.explain ? `<p class="explain">${esc(r.explain)}</p>` : ''}
+      <p class="mute">${r.next ? '손님이 다른 문제를 한 번 더 냈어요.' : r.closed ? '손님 문제는 끝났어요. 주문은 그냥 알려 줘요.' : '다른 친구가 맞힐 수도 있어요.'}</p>
+      <button class="stamp-btn big wide" id="askOk">${r.next ? '다음 손님 문제' : '하던 문제로'}</button>`,
+      'wrong',
+    );
+  }
+  const a = asks.find((x) => x.id === askView);
+  if (!a) return '';
+  const now = conn?.now() ?? Date.now();
+  const tag =
+    a.kind === 'vip'
+      ? `<span class="qtag">왕관 손님 · 맞히면 아이템 상자</span><span class="qtag num">${Math.max(0, Math.ceil((a.until - now) / 1000))}초</span>`
+      : `<span class="qtag">손님 문제 · 맞히면 주문 공개 + 팁 ${ASK_TIP}원</span>`;
+  const back = `<button class="stamp-btn line sm" id="askBack" type="button">하던 문제로</button>`;
+  const q = a.q;
+  if (q.type === 'choice')
+    return `<div class="qsheet ask"><span class="qno">!</span><div class="qtags">${tag}</div><p class="qtext">${esc(q.text)}</p>
+      <div class="choices">${(q.choices || []).map((c, i) => `<button class="choice ask-choice" data-i="${i}"><span class="k">${i + 1}</span><span>${esc(c)}</span></button>`).join('')}</div>
+      <div class="qfoot"><span>한 명만 맞혀도 돼요.</span>${back}</div></div>`;
+  return `<div class="qsheet ask is-short"><span class="qno">!</span><div class="qtags">${tag}</div><p class="qtext">${esc(q.text)}</p>
+    <form class="short" id="aform"><input id="aans" class="write" autocomplete="off" placeholder="답을 적어요" aria-label="답" /><button class="stamp-btn">확인</button></form>
+    <div class="qfoot"><span>한 명만 맞혀도 돼요.</span>${back}</div></div>`;
+}
+
+function bindAsk() {
+  const send = (value: number | string) => askView && conn?.send({ t: 'askAnswer', id: askView, value });
+  app.querySelectorAll<HTMLButtonElement>('.ask-choice').forEach((b) =>
+    b.addEventListener('click', () => {
+      app.querySelectorAll<HTMLButtonElement>('.ask-choice').forEach((x) => (x.disabled = true));
+      send(Number(b.dataset.i));
+    }),
+  );
+  const f = document.getElementById('aform') as HTMLFormElement | null;
+  if (f) {
+    const input = $<HTMLInputElement>('#aans');
+    setTimeout(() => input.focus(), 50);
+    f.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      if (input.value.trim()) send(input.value.trim());
+    });
+  }
+  document.getElementById('askBack')?.addEventListener('click', () => {
+    askView = null;
+    render();
+    renderBanner();
+  });
+  document.getElementById('askOk')?.addEventListener('click', () => {
+    const r = askRes;
+    askRes = null;
+    if (!r?.next) askView = null;
+    render();
+    renderBanner();
+  });
+}
 
 function render() {
   if (view === 'join') return;
   if (ing && !allowed().includes(ing)) ing = null;
   let body = '';
   const card = (inner: string, cls = '') => `<div class="receipt-shadow"><div class="receipt ${cls}">${inner}</div></div>`;
+  const ab = view !== 'end' && (askView || askRes || askNote) ? askBody() : '';
+  if (ab) {
+    app.innerHTML = `<div id="mtop"></div>${ab}`;
+    renderTop();
+    bindAsk();
+    return;
+  }
   if (view === 'wait') {
     body = card(`<h2>${icon('clock', 34)} 잠깐 기다려요</h2><p>선생님이 시작하면 재료 모으기가 시작돼요.<br>위에서 받을 재료를 미리 골라 두세요.</p>`, 'wait-card');
   } else if (view === 'basic') {
@@ -211,7 +373,7 @@ function render() {
   } else if (view === 'ok' && lastResult) {
     body = card(`<div class="stamp-mark slam">참 잘<br>했어요</div>
       <div class="gain"><img src="/art/${lastResult.ing}.png" alt=""> ${ING_NAME[lastResult.ing]} <span class="num">+${lastResult.add}</span></div>
-      ${lastResult.bonus ? `<div class="bonus">쿠폰 3칸 완성! 한 묶음 더 <span class="num">+${lastResult.bonus}</span></div>` : ''}`, 'result');
+      ${lastResult.rush ? `<div class="bonus">재료 바닥 급구 2배!</div> ` : ''}${lastResult.bonus ? `<div class="bonus">쿠폰 3칸 완성! 한 묶음 더 <span class="num">+${lastResult.bonus}</span></div>` : ''}`, 'result');
   } else if (view === 'no' && lastResult) {
     body = card(`<h3>아쉬워요! 정답은</h3><p><span class="ans">${esc(lastResult.answer)}</span></p>
       ${lastResult.explain ? `<p class="explain">${esc(lastResult.explain)}</p>` : ''}
@@ -229,7 +391,7 @@ function render() {
   app.innerHTML = `<div id="mtop"></div>${body}`;
   renderTop();
 
-  app.querySelectorAll<HTMLButtonElement>('.choice').forEach((b) =>
+  app.querySelectorAll<HTMLButtonElement>('.choice:not(.ask-choice)').forEach((b) =>
     b.addEventListener('click', () => {
       if (!q || !ing) return;
       app.querySelectorAll<HTMLButtonElement>('.choice').forEach((x) => (x.disabled = true));

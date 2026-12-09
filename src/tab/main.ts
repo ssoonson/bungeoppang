@@ -17,6 +17,7 @@ const ctx = canvas.getContext('2d')!;
 const hud = $('#hud');
 const overlay = $('#overlay');
 const toast = $('#toast');
+const bgHolder = $('#bgvideo-holder');
 
 const tracker = new HandTracker();
 let handOn = false;
@@ -146,6 +147,8 @@ function loop(now: number) {
     game.update(dt, inp);
     ctx.clearRect(0, 0, W, H);
     game.draw(ctx);
+    // 왕관 손님이 오면 그 자리를 비켜 줌(카메라 사진)
+    bgHolder.style.visibility = game.vip ? 'hidden' : '';
     showHint(inp[0].hint && game.running ? inp[0].hint : '');
     tick();
   }
@@ -326,6 +329,8 @@ function connect(code: string, t: number, s: string) {
       } else if (m.t === 'state') onState(m.room);
       else if (m.t === 'useFail') {
         unacked = unacked.filter((u) => u.seq !== m.seq);
+      } else if (m.t === 'askDone') {
+        game?.resolveAsk(m.id, m.ok, m.by, m.item, m.overflow);
       }
     },
     () => tick(),
@@ -538,10 +543,25 @@ function newRound(r: RoomView) {
     },
     onStats: (s) => sendLive(s),
     elapsed: () => (serverNow() - (room?.businessStart ?? serverNow())) / 1000,
+    // 학습용: 문제 손님·왕관 손님·아이템
+    askRate: learn ? [0, 1 / 3, 1 / 2][r.settings.askGuests ?? 1] : 0,
+    vipEvery: learn ? (r.settings.vip ?? 60) : 0,
+    openAsk: (id, kind) => {
+      if (!conn?.send({ t: 'ask', id, kind })) setTimeout(() => game?.resolveAsk(id, false), 300);
+    },
+    cancelAsk: (id) => conn?.send({ t: 'askCancel', id }),
+    items: learn ? () => (room?.items?.[team] || []).filter((it) => !usedItems.has(it.uid)) : undefined,
+    useItem: (uid) => {
+      usedItems.add(uid);
+      conn?.send({ t: 'useItem', uid });
+    },
   });
+  usedItems = new Set();
   showStage();
   overlay.hidden = true;
 }
+
+let usedItems = new Set<string>();
 
 function sendUse(seq: number, ing: Ing) {
   if (!conn?.send({ t: 'use', ing, seq })) setTimeout(() => unacked.some((u) => u.seq === seq) && sendUse(seq, ing), 1000);

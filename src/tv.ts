@@ -6,7 +6,19 @@ import { Conn, esc, h, mmss, won, $ } from './net';
 import { sfx, unlockAudio } from './sound';
 import { BUILTIN } from './shared/builtin';
 import { parseCsv, rowsToQuestions, type ParseResult } from './shared/questions';
-import { FLAVOR_NAME, ING_NAME, PRICE, ingsFor, type Ing, type Live, type Question, type RoomView, type Settings } from './shared/types';
+import {
+  FLAVOR_NAME,
+  ING_NAME,
+  ITEM_NAME,
+  PRICE,
+  ingsFor,
+  type Ing,
+  type Live,
+  type Question,
+  type ReportRow,
+  type RoomView,
+  type Settings,
+} from './shared/types';
 
 const app = $('#app');
 let conn: Conn | null = null;
@@ -40,6 +52,10 @@ async function boot() {
     () => ({ t: 'hello', role: 'tv' }),
     (m) => {
       if (m.t === 'state') onState(m.room);
+      if (m.t === 'report' && room && m.round === room.round) {
+        report = m.rows;
+        if (room.phase === 'ended' && endPage > 0) renderEnded();
+      }
       if (m.t === 'reject') {
         app.innerHTML = `<div class="sheet-page"><div class="sheet note"><h2>${esc(m.reason)}</h2><a class="stamp-btn" href="/tv.html">새 방 열기</a></div></div>`;
       }
@@ -203,6 +219,8 @@ const OPTS: { key: keyof Settings; label: string; opts: [Settings[keyof Settings
   { key: 'minutes', label: '영업 시간', opts: [[2, '2분'], [3, '3분'], [5, '5분']] },
   { key: 'level', label: '난이도', opts: [[1, '1단계'], [2, '2단계'], [3, '3단계'], ['auto', '점점 어렵게']] },
   { key: 'swap', label: '교대 알림', opts: [[0, '끄기'], [60, '1분마다'], [30, '30초마다']] },
+  { key: 'askGuests', label: '문제 손님', opts: [[0, '끄기'], [1, '보통'], [2, '자주']], learnOnly: true },
+  { key: 'vip', label: '왕관 손님', opts: [[0, '끄기'], [60, '1분마다'], [30, '30초마다']], learnOnly: true },
 ];
 
 function renderSettings() {
@@ -486,7 +504,7 @@ function raceHtml(r: RoomView) {
         })
         .join('');
       return `<div class="lane ${first ? 'first' : ''}">
-        <div class="lane-head"><div class="rank num">${rk.get(t.team)}</div><div>${esc(t.shop)}</div></div>
+        <div class="lane-head">${itemFlash(r, t.team)}<div class="rank num">${rk.get(t.team)}</div><div>${esc(t.shop)}</div></div>
         <div class="receipt-shadow" style="height:${pct}%;min-height:${minH}px;display:flex"><div class="receipt lane-strip" style="flex:1">
           <div class="rhead">${t.team}모둠 · ${esc(t.shop)}</div>
           <div class="plines ${recent.length > 5 ? 'many' : ''} ${recent.length ? '' : 'none'}">${lines}</div>
@@ -498,6 +516,14 @@ function raceHtml(r: RoomView) {
       </div>`;
     })
     .join('');
+}
+
+/** 왕관 손님 문제를 맞혀 아이템을 받은 모둠: 6초 동안 아이템 그림(다시 그려도 이어서 사라지게) */
+function itemFlash(r: RoomView, team: number) {
+  const f = r.itemFlash?.[team];
+  const now = conn?.now() ?? Date.now();
+  if (!f || now - f.at > 6000) return '';
+  return `<div class="item-flash" style="animation-delay:-${Math.max(0, now - f.at)}ms"><img src="/art/item-${f.kind}.png" alt=""><span>${ITEM_NAME[f.kind]}</span></div>`;
 }
 
 function updateBusiness() {
@@ -516,9 +542,73 @@ function updateBusiness() {
 }
 
 // ───────────────────── 마감 ─────────────────────
+let endPage = 0;
+let reviewIdx = 0;
+let report: ReportRow[] | null = null;
+let reportRound = -1;
+
 function renderEnded() {
   const r = room!;
   const learn = r.settings.mode === 'learn' && !!r.questionSet;
+  if (learn && reportRound !== r.round) {
+    reportRound = r.round;
+    report = null;
+    endPage = 0;
+    reviewIdx = 0;
+    conn?.send({ t: 'report' });
+  }
+  if (!learn) endPage = 0;
+  const pages = learn ? ['최종 순위', '우리 반 정답률', '다시 보기'] : ['최종 순위'];
+  const nav = learn
+    ? `<nav class="end-nav" aria-label="마감 화면">${pages
+        .map((p, k) => `<button class="opt" data-page="${k}" aria-pressed="${k === endPage}">${k + 1}. ${p}</button>`)
+        .join('')}</nav>`
+    : '';
+  const body = endPage === 0 ? endRanking(r, learn) : endPage === 1 ? endRates(r) : endReview();
+  app.innerHTML = `
+    ${head(`마감 · ${r.round}번째 판`, nav)}
+    <main class="tv-body">
+      ${body}
+      <div class="start-row">
+        ${
+          learn && endPage < 2
+            ? `<button class="stamp-btn big" id="nextPage">${icon('skip', 30)}다음: ${pages[endPage + 1]}</button>`
+            : `<button class="stamp-btn big" id="again">${icon('again', 32)}한 판 더</button>`
+        }
+        ${learn && endPage === 2 ? '' : learn ? `<button class="stamp-btn line sm" id="again2">${icon('again', 22)}한 판 더</button>` : ''}
+        <button class="stamp-btn line sm" id="toLobby">${icon('gear', 22)}설정 바꾸기</button>
+        ${learn ? `<button class="stamp-btn line sm" id="csv">${icon('file', 22)}결과 CSV 내려받기</button>` : ''}
+        <a class="stamp-btn line sm" href="/">${icon('home', 22)}처음으로</a>
+      </div>
+    </main>`;
+  const race = document.getElementById('race');
+  if (race) {
+    const n = sorted(r).filter((x) => x.t.shop).length;
+    race.style.setProperty('--n', String(Math.max(1, n)));
+    race.innerHTML = raceHtml(r);
+  }
+  app.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((b) =>
+    b.addEventListener('click', () => {
+      endPage = Number(b.dataset.page);
+      renderEnded();
+    }),
+  );
+  document.getElementById('nextPage')?.addEventListener('click', () => {
+    endPage++;
+    renderEnded();
+  });
+  for (const id of ['again', 'again2']) document.getElementById(id)?.addEventListener('click', () => conn?.send({ t: 'again' }));
+  $('#toLobby').addEventListener('click', () => conn?.send({ t: 'lobby' }));
+  document.getElementById('csv')?.addEventListener('click', downloadCsv);
+  app.querySelectorAll<HTMLButtonElement>('[data-review]').forEach((b) =>
+    b.addEventListener('click', () => {
+      reviewIdx = Number(b.dataset.review);
+      renderEnded();
+    }),
+  );
+}
+
+function endRanking(r: RoomView, learn: boolean) {
   const list = sorted(r).filter((x) => x.t.shop);
   const best = (f: (x: (typeof list)[0]) => number, low = false) => {
     if (!list.length) return [];
@@ -534,26 +624,124 @@ function renderEnded() {
   const award = (mark: string, title: string, who: string) =>
     `<div class="receipt-shadow"><div class="receipt award"><div class="stamp-mark slam">${mark}</div><div><small>${title}</small><b>${who}</b></div></div></div>`;
   lastSales = {};
-  app.innerHTML = `
-    ${head(`마감 · ${r.round}번째 판`)}
-    <main class="tv-body">
-      <div class="awards">
-        ${award('매출<br>왕', '매출이 가장 많은 가게', names(salesKing))}
-        ${award(learn ? '공부<br>왕' : '판매<br>왕', learn ? '정답을 가장 많이 맞힌 가게' : '가장 많이 판 가게', names(second))}
-        ${award('장인<br>상', '탄 붕어빵이 가장 적은 가게', names(master))}
+  return `<div class="awards">
+      ${award('매출<br>왕', '매출이 가장 많은 가게', names(salesKing))}
+      ${award(learn ? '공부<br>왕' : '판매<br>왕', learn ? '정답을 가장 많이 맞힌 가게' : '가장 많이 판 가게', names(second))}
+      ${award('장인<br>상', '탄 붕어빵이 가장 적은 가게', names(master))}
+    </div>
+    <div class="race race-short" id="race"></div>`;
+}
+
+const pct = (ok: number, n: number) => (n ? Math.round((ok / n) * 100) : 0);
+
+/** 2장: 모둠별 정답률 막대와 반 전체 정답률 */
+function endRates(r: RoomView) {
+  if (!report) return `<div class="note wait-card"><h2>기록을 모으는 중…</h2></div>`;
+  const byTeam = new Map<number, { n: number; ok: number }>();
+  for (const row of report) {
+    const t = byTeam.get(row.team) || { n: 0, ok: 0 };
+    t.n += row.n;
+    t.ok += row.ok;
+    byTeam.set(row.team, t);
+  }
+  const all = [...byTeam.values()].reduce((a, b) => ({ n: a.n + b.n, ok: a.ok + b.ok }), { n: 0, ok: 0 });
+  const teams = r.teams.filter((t) => t.shop || byTeam.has(t.team));
+  return `<div class="rates">
+    <div class="receipt-shadow"><div class="receipt rate-board">
+      <h2>모둠별 정답률</h2>
+      ${teams
+        .map((t) => {
+          const v = byTeam.get(t.team) || { n: 0, ok: 0 };
+          const p = pct(v.ok, v.n);
+          return `<div class="rate-row"><span class="nm">${t.team}모둠 ${esc(t.shop)}</span>
+            <span class="track"><span class="fill" style="width:${p}%"></span></span>
+            <b class="num">${p}%</b><small class="num">${v.ok}/${v.n}</small></div>`;
+        })
+        .join('')}
+    </div></div>
+    <div class="class-rate">
+      <div class="stamp-mark slam"><small>우리 반</small><span class="num">${pct(all.ok, all.n)}%</span></div>
+      <p>모두 <b class="num">${all.n}</b>번 풀어서 <b class="num">${all.ok}</b>번 맞혔어요</p>
+    </div>
+  </div>`;
+}
+
+interface QAgg {
+  qid: string;
+  text: string;
+  answer: string;
+  explain: string;
+  n: number;
+  ok: number;
+  wrong: Record<string, number>;
+}
+function aggregate(): QAgg[] {
+  const m = new Map<string, QAgg>();
+  for (const row of report || []) {
+    const a = m.get(row.qid) || { qid: row.qid, text: row.text, answer: row.answer, explain: row.explain, n: 0, ok: 0, wrong: {} };
+    a.n += row.n;
+    a.ok += row.ok;
+    for (const [w, c] of Object.entries(row.wrong)) a.wrong[w] = (a.wrong[w] || 0) + c;
+    m.set(row.qid, a);
+  }
+  return [...m.values()].sort((a, b) => a.ok / a.n - b.ok / b.n || b.n - a.n);
+}
+function topWrong(w: Record<string, number>) {
+  return Object.entries(w).sort((a, b) => b[1] - a[1])[0];
+}
+
+/** 3장: 정답률이 낮은 문제 3개를 크게 */
+function endReview() {
+  if (!report) return `<div class="note wait-card"><h2>기록을 모으는 중…</h2></div>`;
+  const worst = aggregate()
+    .filter((a) => a.ok < a.n)
+    .slice(0, 3);
+  if (!worst.length) return `<div class="note wait-card"><h2>틀린 문제가 하나도 없어요!</h2><p>모두 잘했어요.</p></div>`;
+  const k = Math.min(reviewIdx, worst.length - 1);
+  const a = worst[k];
+  const w = topWrong(a.wrong);
+  return `<div class="review">
+    <div class="review-tabs">${worst
+      .map((x, i) => `<button class="opt" data-review="${i}" aria-pressed="${i === k}">다시 보기 ${i + 1} · 정답률 ${pct(x.ok, x.n)}%</button>`)
+      .join('')}</div>
+    <div class="qsheet review-sheet">
+      <span class="qno">${k + 1}</span>
+      <p class="qtext">${esc(a.text)}</p>
+      <div class="review-grid">
+        <div><small>정답</small><b class="ans">${esc(a.answer)}</b></div>
+        <div><small>가장 많이 고른 오답</small><b>${w ? `${esc(w[0])} <span class="num">(${w[1]}번)</span>` : '-'}</b></div>
+        <div><small>정답률</small><b class="num">${pct(a.ok, a.n)}% (${a.ok}/${a.n})</b></div>
       </div>
-      <div class="race race-short" id="race"></div>
-      <div class="start-row">
-        <button class="stamp-btn big" id="again">${icon('again', 32)}한 판 더</button>
-        <button class="stamp-btn line sm" id="toLobby">${icon('gear', 22)}설정 바꾸기</button>
-        <a class="stamp-btn line sm" href="/">${icon('home', 22)}처음으로</a>
-      </div>
-    </main>`;
-  const race = $('#race');
-  race.style.setProperty('--n', String(Math.max(1, list.length)));
-  race.innerHTML = raceHtml(r);
-  $('#again').addEventListener('click', () => conn?.send({ t: 'again' }));
-  $('#toLobby').addEventListener('click', () => conn?.send({ t: 'lobby' }));
+      ${a.explain ? `<p class="review-explain">${esc(a.explain)}</p>` : ''}
+    </div>
+  </div>`;
+}
+
+/** 결과 내려받기: 문제별 · 모둠별 푼 횟수, 정답률, 많이 고른 오답(학생 이름 없음) */
+function downloadCsv() {
+  if (!report || !room) {
+    conn?.send({ t: 'report' });
+    return;
+  }
+  const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['문제', '정답', '모둠', '푼 횟수', '맞힌 횟수', '정답률(%)', '많이 고른 오답', '그 오답 횟수'].map(cell).join(',')];
+  for (const a of aggregate()) {
+    const w = topWrong(a.wrong);
+    lines.push([a.text, a.answer, '전체', a.n, a.ok, pct(a.ok, a.n), w?.[0] ?? '', w?.[1] ?? ''].map(cell).join(','));
+    for (const row of report.filter((x) => x.qid === a.qid).sort((x, y) => x.team - y.team)) {
+      const tw = topWrong(row.wrong);
+      lines.push([a.text, a.answer, `${row.team}모둠`, row.n, row.ok, pct(row.ok, row.n), tw?.[0] ?? '', tw?.[1] ?? ''].map(cell).join(','));
+    }
+  }
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `붕어빵타이쿤_결과_방${room.code}_${room.round}번째판.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
 void h;

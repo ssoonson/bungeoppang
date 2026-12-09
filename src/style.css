@@ -1741,6 +1741,235 @@ body.game #screen {
   margin-bottom: 6px;
 }
 
+/* TV: 아이템 받은 모둠 */
+.item-flash {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 400 1rem/1 var(--f-mark);
+  background: #fff3c4;
+  box-shadow: inset 0 0 0 3px #d9a514;
+  border-radius: 10px;
+  padding: 4px 10px;
+  margin-bottom: 6px;
+  animation: flashOut 6s linear forwards;
+}
+.item-flash img {
+  height: 34px;
+}
+@keyframes flashOut {
+  0% {
+    transform: scale(1.3);
+  }
+  8%,
+  85% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* TV 마감 화면 넘기기 */
+.end-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.end-nav .opt {
+  font-size: 1.15rem;
+}
+.rates {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+}
+.rate-board h2 {
+  font-size: 2rem;
+}
+.rate-row {
+  display: grid;
+  grid-template-columns: 13em 1fr 4.2em 4.5em;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 1.35rem;
+}
+.rate-row .nm {
+  font-family: var(--f-mark);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rate-row .track {
+  height: 30px;
+  background: var(--paper-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.rate-row .fill {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  border-radius: 6px;
+  transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rate-row b {
+  font-size: 1.6rem;
+  text-align: right;
+}
+.rate-row small {
+  color: var(--ink-soft);
+}
+.class-rate {
+  text-align: center;
+}
+.class-rate .stamp-mark {
+  font-size: 2.6rem;
+  width: 6.4em;
+}
+.class-rate .stamp-mark small {
+  display: block;
+  font-size: 0.5em;
+}
+.class-rate .stamp-mark span {
+  font-size: 1.5em;
+}
+.class-rate p {
+  font: 400 1.5rem/1.4 var(--f-mark);
+  margin-top: 18px;
+}
+.review-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.review-tabs .opt {
+  font-size: 1.15rem;
+}
+.review-sheet {
+  padding: 30px 40px 34px 96px;
+}
+.review-sheet .qno {
+  font-size: 2.4rem;
+  left: 18px;
+  top: 28px;
+  width: 60px;
+}
+.review-sheet .qtext {
+  font-size: clamp(2rem, 3vw, 3rem);
+}
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.review-grid small {
+  display: block;
+  font: 400 1.2rem/1.2 var(--f-mark);
+  color: var(--ink-soft);
+}
+.review-grid b {
+  font: 400 1.9rem/1.3 var(--f-mark);
+}
+.review-grid .ans {
+  background: linear-gradient(transparent 55%, var(--note) 55% 92%, transparent 92%);
+}
+.review-explain {
+  font-size: 1.5rem;
+  margin-top: 18px;
+}
+
+/* 재료 바닥: 그 재료 칸이 빨갛게 깜빡이고 두 배 */
+.bin.low {
+  animation: lowBlink 0.9s steps(2, end) infinite;
+}
+@keyframes lowBlink {
+  50% {
+    box-shadow:
+      inset 0 0 0 4px var(--red),
+      0 8px 14px -10px rgba(40, 15, 0, 0.7);
+    background: #ffe3e3;
+  }
+}
+.bin .rush {
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  transform: translateX(-50%) rotate(-3deg);
+  font-size: 0.8rem;
+  color: #fff;
+  background: var(--red);
+  padding: 2px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+/* 손님 문제 띠 */
+.ask-banner {
+  position: fixed;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: grid;
+  gap: 8px;
+  width: min(760px, 94vw);
+}
+.ask-pill {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  font: 400 1rem/1.2 var(--f-mark);
+  color: var(--ink);
+  background: var(--note);
+  border: 0;
+  border-radius: 6px 6px 18px 6px;
+  padding: 10px 14px;
+  text-align: left;
+  box-shadow: 0 14px 22px -12px rgba(30, 10, 0, 0.75);
+  cursor: pointer;
+  animation: dropIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ask-pill.vip {
+  background: #fff3c4;
+  box-shadow:
+    inset 0 0 0 3px #d9a514,
+    0 14px 22px -12px rgba(30, 10, 0, 0.75);
+}
+.ask-pill img {
+  height: 52px;
+}
+.ask-pill b {
+  display: block;
+  font-weight: 400;
+  font-size: 1.35rem;
+}
+.ask-pill small {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+.ask-pill .go {
+  font-size: 1.1rem;
+  color: #fff;
+  background: var(--red);
+  border-radius: 12px;
+  padding: 10px 16px;
+  box-shadow: inset 0 0 0 3px var(--red), inset 0 0 0 5px rgba(255, 255, 255, 0.85);
+}
+@keyframes dropIn {
+  from {
+    transform: translateY(-120%);
+  }
+}
+.qsheet.ask {
+  box-shadow:
+    inset 0 0 0 5px var(--note),
+    0 16px 24px -14px rgba(40, 15, 0, 0.7);
+}
+
 @media (max-width: 980px) {
   .bag-print {
     grid-template-columns: 1fr;
