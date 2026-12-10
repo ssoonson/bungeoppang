@@ -169,6 +169,13 @@ function renderLobby() {
   void QRCode.toCanvas($<HTMLCanvasElement>('#qr'), joinUrl(), { width: 200, margin: 1, color: { dark: '#1d130b', light: '#ffffff' } });
   $('#start').addEventListener('click', () => {
     unlockAudio();
+    // 학습용인데 문제를 아직 안 정했으면, 고르던 문제(없으면 지난번·내장 문제)로 정하고 시작
+    if (room?.settings.mode === 'learn' && !room.questionSet) {
+      const set = fallbackSet();
+      conn?.send({ t: 'questions', name: set.name, list: set.list });
+      saveLastSet(set.name, set.list);
+      pending = null;
+    }
     conn?.send({ t: 'start' });
   });
   $('#fs').addEventListener('click', () => {
@@ -205,7 +212,7 @@ function updateLobby() {
   if (note) {
     note.textContent =
       r.settings.mode === 'learn' && !r.questionSet
-        ? '문제를 정하지 않으면 재료 모으기 없이 기본 게임으로 시작해요.'
+        ? `문제를 따로 정하지 않으면 '${fallbackSet().name}' 문제로 시작해요.`
         : r.teams.some((t) => t.tab === 'on')
           ? ''
           : '아직 굽기 탭이 없어요. 모둠 태블릿에서 굽기 탭으로 들어와요.';
@@ -395,6 +402,16 @@ function updateQStatus() {
   const q = room.questionSet;
   s.className = q ? 'qready' : 'qready none';
   s.innerHTML = q ? `${esc(q.name)} · ${q.count}문제 준비됨` : '아직 정하지 않았어요';
+}
+
+/** 문제를 따로 정하지 않았을 때 쓸 문제: 불러와 둔 것 → 지난번 문제 → 고른(없으면 첫) 내장 문제 */
+function fallbackSet(): { name: string; list: Question[] } {
+  if (pending?.result.questions.length) return { name: pending.name, list: pending.result.questions };
+  const last = loadLastSet();
+  if (last?.list?.length) return last;
+  const id = (document.getElementById('bset') as HTMLSelectElement | null)?.value;
+  const b = BUILTIN.find((x) => x.id === id) || BUILTIN[0];
+  return { name: `${b.grade} ${b.subject} ${b.unit}`, list: rowsToQuestions(b.rows).questions };
 }
 
 function saveLastSet(name: string, list: Question[]) {
